@@ -14,7 +14,16 @@ public static class ToolSchema
             additionalProperties = false,
             properties = properties.ToDictionary(p => p.Name, p => p.Schema)
         });
-    public static object Text(string? description = null) => new { type = "string", minLength = 1, maxLength = 2048, description };
+    /// <summary>
+    /// A string. With no description the member is left out, never written as "description": null:
+    /// a client that checks the schema (Claude Code is one) rejects a description that is not a
+    /// string and drops the whole tool, which once hid 22 tools from the model.
+    /// </summary>
+    public static object Text(string? description = null)
+    {
+        var schema = new { type = "string", minLength = 1, maxLength = 2048 };
+        return description is null ? schema : Describe(schema, description);
+    }
     public static object Number(double minimum = -1e12, double maximum = 1e12) => new { type = "number", minimum, maximum };
     public static object Flag() => new { type = "boolean" };
     public static object Choice(params string[] values) => new Dictionary<string, object> { ["type"] = "string", ["enum"] = values };
@@ -32,6 +41,33 @@ public static class ToolSchema
         var node = JsonSerializer.SerializeToNode(schema)!.AsObject();
         node["description"] = description;
         return node;
+    }
+
+    /// <summary>
+    /// The schema with every null member removed, at any depth. Null says nothing in JSON Schema,
+    /// so this loses nothing, and it is what the MCP server sends to the client: an add-in built
+    /// before <see cref="Text"/> stopped writing a null description is then advertised correctly
+    /// without being redeployed.
+    /// </summary>
+    public static JsonElement WithoutNulls(JsonElement schema)
+    {
+        var node = JsonNode.Parse(schema.GetRawText());
+        Strip(node);
+        return JsonSerializer.SerializeToElement(node);
+
+        static void Strip(JsonNode? node)
+        {
+            if (node is JsonObject obj)
+            {
+                foreach (var key in obj.Where(member => member.Value is null).Select(member => member.Key).ToList())
+                    obj.Remove(key);
+                foreach (var member in obj) Strip(member.Value);
+            }
+            else if (node is JsonArray array)
+            {
+                foreach (var item in array) Strip(item);
+            }
+        }
     }
 
     public static string? Validate(JsonElement value, JsonElement schema, string path = "arguments")
