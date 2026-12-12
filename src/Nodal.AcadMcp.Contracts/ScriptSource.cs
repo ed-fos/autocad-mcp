@@ -19,6 +19,15 @@ public static class ScriptSource
     public const string HostType = "NodalScriptHost";
     public const string HostMethod = "Run";
 
+    /// <summary>
+    /// The host's static list of temporaries the snippet handed to Own(). The bridge disposes
+    /// them when the call ends, on the thread the snippet ran on.
+    /// </summary>
+    public const string OwnedField = "Owned";
+
+    /// <summary>The helper a snippet wraps a temporary in: registers it and returns it.</summary>
+    public const string OwnMethod = "Own";
+
     /// <summary>The #line file name of the caller's 'code' argument.</summary>
     public const string CodeFile = "code";
 
@@ -54,6 +63,13 @@ public static class ScriptSource
         sb.AppendLine();
         sb.Append("public static class ").AppendLine(HostType);
         sb.AppendLine("{");
+        // Members of the host, not locals of the method: a snippet that declares its own Own
+        // or Owned simply hides these instead of failing to compile.
+        sb.Append("    public static readonly System.Collections.Generic.List<System.IDisposable> ")
+          .Append(OwnedField).AppendLine(" = new System.Collections.Generic.List<System.IDisposable>();");
+        sb.Append("    public static T ").Append(OwnMethod)
+          .Append("<T>(T item) where T : System.IDisposable { if (item != null) ")
+          .Append(OwnedField).AppendLine(".Add(item); return item; }");
         sb.Append("    public static object ").Append(HostMethod).Append('(').Append(parameters).AppendLine(")");
         sb.AppendLine("    {");
         if (!string.IsNullOrWhiteSpace(prelude))
