@@ -289,11 +289,14 @@ internal static class DraftingTools
         bool Inside(double minX, double minY, double maxX, double maxY) =>
             window is null || (maxX >= window[0] && minX <= window[2] && maxY >= window[1] && minY <= window[3]);
 
-        void AddSegment(int owner, Point3d p, Point3d q)
+        void AddSegment(int owner, Point3d p, Point3d q, Point3d centre = default, double radius = 0)
         {
             if (Inside(Math.Min(p.X, q.X), Math.Min(p.Y, q.Y), Math.Max(p.X, q.X), Math.Max(p.Y, q.Y)) && p.DistanceTo(q) > touch)
-                segments.Add(new Segment2(owner, p.X, p.Y, q.X, q.Y));
+                segments.Add(new Segment2(owner, p.X, p.Y, q.X, q.Y, centre.X, centre.Y, radius));
         }
+        // An arc drawn flat in the world XY plane keeps its centre and radius on every piece, so
+        // an end that lands on it measures as touching. Anything tilted is left as chords.
+        static bool Flat(Vector3d normal) => Math.Abs(Math.Abs(normal.Z) - 1) < 1e-9;
         void AddBox(int owner, Extents3d box)
         {
             if (Inside(box.MinPoint.X, box.MinPoint.Y, box.MaxPoint.X, box.MaxPoint.Y))
@@ -308,20 +311,27 @@ internal static class DraftingTools
                     var count = pl.Closed ? pl.NumberOfVertices : pl.NumberOfVertices - 1;
                     for (var i = 0; i < count; i++)
                     {
-                        if (pl.GetSegmentType(i) == SegmentType.Arc) Sampled(owner, pl, i, i + 1, arcPieces);
+                        if (pl.GetSegmentType(i) == SegmentType.Arc)
+                        {
+                            var arc = pl.GetArcSegmentAt(i);
+                            if (Flat(pl.Normal)) Sampled(owner, pl, i, i + 1, arcPieces, arc.Center, arc.Radius);
+                            else Sampled(owner, pl, i, i + 1, arcPieces);
+                        }
                         else AddSegment(owner, pl.GetPoint3dAt(i), pl.GetPoint3dAt((i + 1) % pl.NumberOfVertices));
                     }
                     break;
+                case Arc arc when Flat(arc.Normal): Sampled(owner, arc, arc.StartParam, arc.EndParam, arcPieces * 2, arc.Center, arc.Radius); break;
+                case Circle circle when Flat(circle.Normal): Sampled(owner, circle, circle.StartParam, circle.EndParam, arcPieces * 2, circle.Center, circle.Radius); break;
                 case Arc or Circle: Sampled(owner, curve, curve.StartParam, curve.EndParam, arcPieces * 2); break;
             }
         }
-        void Sampled(int owner, Curve curve, double from, double to, int pieces)
+        void Sampled(int owner, Curve curve, double from, double to, int pieces, Point3d centre = default, double radius = 0)
         {
             var previous = curve.GetPointAtParameter(from);
             for (var k = 1; k <= pieces; k++)
             {
                 var next = curve.GetPointAtParameter(from + (to - from) * k / pieces);
-                AddSegment(owner, previous, next);
+                AddSegment(owner, previous, next, centre, radius);
                 previous = next;
             }
         }

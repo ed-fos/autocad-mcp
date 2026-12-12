@@ -143,4 +143,66 @@ public class DraftingTests
         var zone = new OpeningZone(36, 48, 24);
         Assert.Equal(expected, zone.Intersects(minX, minY, minZ - 36, maxX, maxY, maxZ - 36, planOnly));
     }
+
+    // ---- arcs: an end on the arc touches it, however coarsely the arc was cut into pieces ----
+
+    /// <summary>A quarter of a circle of radius 200 about the origin, cut into <paramref name="pieces"/> chords.</summary>
+    private static List<Segment2> BigArc(int owner, int pieces)
+    {
+        var arc = new List<Segment2>();
+        for (var k = 0; k < pieces; k++)
+        {
+            double a = Math.PI / 2 * k / pieces, b = Math.PI / 2 * (k + 1) / pieces;
+            arc.Add(new Segment2(owner, 200 * Math.Cos(a), 200 * Math.Sin(a), 200 * Math.Cos(b), 200 * Math.Sin(b), 0, 0, 200));
+        }
+        return arc;
+    }
+
+    private static (double X, double Y) OnArc(double radius, double degrees) =>
+        (radius * Math.Cos(degrees * Math.PI / 180), radius * Math.Sin(degrees * Math.PI / 180));
+
+    [Fact]
+    public void An_end_that_lands_on_a_large_arc_is_not_a_near_miss()
+    {
+        // 11.25 degrees is the middle of the first of four pieces, where the chord is 3.8 from the arc.
+        var (x, y) = OnArc(200, 11.25);
+        var segments = BigArc(1, 4);
+        segments.Add(new Segment2(2, x, y, x + 30, y + 5));
+
+        var misses = DraftingChecks.NearMisses(segments, gap: 5, touch: 1e-6);
+
+        Assert.DoesNotContain(misses, m => segments[m.Segment].Owner == 2 && Math.Abs(m.X - x) < 1e-9);
+    }
+
+    [Fact]
+    public void An_end_that_stops_short_of_an_arc_is_reported_with_its_real_distance()
+    {
+        var (x, y) = OnArc(200.3, 11.25);
+        var segments = BigArc(1, 4);
+        segments.Add(new Segment2(2, x, y, x + 30, y + 5));
+
+        var miss = Assert.Single(DraftingChecks.NearMisses(segments, gap: 1, touch: 1e-6),
+            m => segments[m.Segment].Owner == 2 && Math.Abs(m.X - x) < 1e-9);
+
+        Assert.Equal(0.3, miss.Distance, 6);
+        Assert.Equal(1, segments[miss.Other].Owner);
+    }
+
+    [Fact]
+    public void Past_the_end_of_an_arc_the_distance_is_to_its_end()
+    {
+        var piece = new Segment2(1, 200, 0, 0, 200, 0, 0, 200);   // a quarter circle in one piece
+
+        Assert.Equal(0, DraftingChecks.SegmentDistance(piece, 200 * Math.Cos(1), 200 * Math.Sin(1)), 9);
+        Assert.Equal(50, DraftingChecks.SegmentDistance(piece, 150 * Math.Cos(1), 150 * Math.Sin(1)), 9);
+        Assert.Equal(10, DraftingChecks.SegmentDistance(piece, 200, -10), 9);   // on the circle's line, but beyond the arc
+        Assert.Equal(200, DraftingChecks.SegmentDistance(piece, 0, 0), 9);
+    }
+
+    [Fact]
+    public void A_straight_piece_has_no_sagitta_and_an_arc_piece_has_the_arcs()
+    {
+        Assert.Equal(0, new Segment2(1, 0, 0, 10, 0).Sagitta);
+        Assert.Equal(200 - 200 * Math.Cos(Math.PI / 4), new Segment2(1, 200, 0, 0, 200, 0, 0, 200).Sagitta, 9);
+    }
 }
