@@ -118,18 +118,57 @@ public class ToolArgsTests
     }
 
     [Fact]
-    public void A_string_false_does_not_silently_mean_write_true()
+    public void A_string_false_means_false_never_the_default()
     {
-        // run_csharp defaults write to true; "false" as a string used to fall back to it and commit.
-        var ex = Assert.Throws<ToolArgumentException>(() => ToolArgs.BoolOpt(Body("""{"write":"false"}"""), "write", true));
-        Assert.Equal("Argument 'write' must be true or false; got a string.", ex.Message);
+        // run_csharp defaults write to true. "false" as a string once fell back to that default and
+        // committed; then it was refused, which made a client with no typed schema unable to say
+        // false at all. It has one meaning, so it is read.
+        Assert.False(ToolArgs.BoolOpt(Body("""{"write":"false"}"""), "write", true));
+        Assert.True(ToolArgs.BoolOpt(Body("""{"write":" True "}"""), "write", false));
+    }
+
+    [Theory]
+    [InlineData("\"no\"")]
+    [InlineData("\"0\"")]
+    [InlineData("\"\"")]
+    [InlineData("0")]
+    public void Anything_else_where_a_flag_belongs_is_still_an_error(string value)
+    {
+        var ex = Assert.Throws<ToolArgumentException>(
+            () => ToolArgs.BoolOpt(Body($$"""{"write":{{value}}}"""), "write", true));
+        Assert.StartsWith("Argument 'write' must be true or false; got ", ex.Message);
     }
 
     [Fact]
-    public void A_number_sent_as_a_string_is_an_error()
+    public void A_number_sent_as_a_string_is_read_as_that_number()
     {
-        Assert.Throws<ToolArgumentException>(() => ToolArgs.DblOpt(Body("""{"margin":"1.1"}"""), "margin", 1.0));
-        Assert.Throws<ToolArgumentException>(() => ToolArgs.Dbl(Body("""{"radius":"5"}"""), "radius"));
+        Assert.Equal(1.1, ToolArgs.DblOpt(Body("""{"margin":"1.1"}"""), "margin", 1.0));
+        Assert.Equal(5.0, ToolArgs.Dbl(Body("""{"radius":"5"}"""), "radius"));
+        Assert.Equal(-1500.0, ToolArgs.Dbl(Body("""{"z":" -1.5e3 "}"""), "z"));
+        Assert.Equal(30000, ToolArgs.IntOpt(Body("""{"timeoutMs":"30000"}"""), "timeoutMs", 5000));
+    }
+
+    [Theory]
+    [InlineData("12 in")]
+    [InlineData("1,5")]
+    [InlineData("")]
+    [InlineData("NaN")]
+    [InlineData("0x10")]
+    [InlineData("true")]
+    public void Text_that_is_not_a_number_is_still_an_error(string text)
+    {
+        var args = Body(JsonSerializer.Serialize(new { radius = text }));
+
+        var ex = Assert.Throws<ToolArgumentException>(() => ToolArgs.Dbl(args, "radius"));
+        Assert.Equal("Argument 'radius' must be a number; got a string.", ex.Message);
+        Assert.Throws<ToolArgumentException>(() => ToolArgs.DblOpt(args, "radius", 1.0));
+    }
+
+    [Fact]
+    public void A_fraction_sent_as_a_string_is_not_rounded_into_an_integer()
+    {
+        var ex = Assert.Throws<ToolArgumentException>(() => ToolArgs.Int(Body("""{"index":"2.5"}"""), "index"));
+        Assert.Equal("Argument 'index' must be an integer; got a string.", ex.Message);
     }
 
     // ------------------------------------------------------------------ integers
@@ -156,8 +195,10 @@ public class ToolArgsTests
     {
         Assert.Equal(new[] { 1, 2, 256 }, ToolArgs.Integers(Body("""{"c":[1,2,256.0]}""").GetProperty("c"), "colors"));
 
+        Assert.Equal(new[] { 1, 2 }, ToolArgs.Integers(Body("""{"c":[1,"2"]}""").GetProperty("c"), "colors"));
+
         var ex = Assert.Throws<ToolArgumentException>(
-            () => ToolArgs.Integers(Body("""{"c":[1,"2"]}""").GetProperty("c"), "colors"));
+            () => ToolArgs.Integers(Body("""{"c":[1,"two"]}""").GetProperty("c"), "colors"));
         Assert.Equal("Argument 'colors[1]' must be an integer; got a string.", ex.Message);
     }
 
@@ -183,9 +224,12 @@ public class ToolArgsTests
     [Fact]
     public void A_point_with_a_non_number_coordinate_is_an_error_not_a_shorter_point()
     {
-        // Before: [10, "20", 0] dropped the string and became the point (10, 0, 0).
-        var ex = Assert.Throws<ToolArgumentException>(() => ToolArgs.Coords(Body("""{"p":[10,"20",0]}"""), "p"));
+        // Before: [10, "x", 0] dropped the string and became the point (10, 0, 0).
+        var ex = Assert.Throws<ToolArgumentException>(() => ToolArgs.Coords(Body("""{"p":[10,"x",0]}"""), "p"));
         Assert.Equal("Argument 'p[1]' must be a number; got a string.", ex.Message);
+
+        // A coordinate written as text is read, not dropped: the point keeps all three numbers.
+        Assert.Equal(new[] { 10.0, 20.0, 0.0 }, ToolArgs.Coords(Body("""{"p":[10,"20",0]}"""), "p"));
     }
 
     [Theory]
@@ -245,5 +289,83 @@ public class ToolArgsTests
         Assert.Null(ToolArgs.TryParseBody("""{"code":"return 1;"}""", out var args));
         GC.Collect();
         Assert.Equal("return 1;", ToolArgs.Str(args, "code"));
+    }
+
+    // ------------------------------------------------------------------ lists and objects sent as text
+
+    [Fact]
+    public void A_list_sent_as_text_is_read_as_the_list()
+    {
+        // What a client with no typed schema sends for handles: ["1A2","1A3"].
+        var args = Body("""{"handles":"[\"1A2\",\"1A3\"]","p":"[1, 2.5]","c":"[1,2,3]"}""");
+
+        Assert.Equal(new[] { "1A2", "1A3" }, ToolArgs.StrArray(args, "handles"));
+        Assert.Equal(new[] { 1.0, 2.5 }, ToolArgs.Coords(args, "p"));
+        Assert.Equal(new[] { 1, 2, 3 }, ToolArgs.Integers(args.GetProperty("c"), "c"));
+    }
+
+    [Theory]
+    [InlineData("1A2,1A3")]
+    [InlineData("[1A2]")]
+    [InlineData("{\"a\":1}")]
+    [InlineData("[")]
+    public void Text_that_is_not_a_list_is_still_an_error(string text)
+    {
+        var args = Body(JsonSerializer.Serialize(new { handles = text }));
+
+        var ex = Assert.Throws<ToolArgumentException>(() => ToolArgs.StrArray(args, "handles"));
+        Assert.Equal("Argument 'handles' must be an array of strings; got a string.", ex.Message);
+    }
+
+    [Fact]
+    public void Unwrapping_rereads_lists_and_objects_but_not_numbers_or_flags()
+    {
+        var args = Body("""
+            {
+              "handles": "[\"1A2\",\"1A3\"]",
+              "attributes": " {\"TAG\":\"[1]\"} ",
+              "count": "101",
+              "write": "false",
+              "layer": "A-Wall"
+            }
+            """);
+
+        var unwrapped = ToolArgs.UnwrapJsonText(args);
+
+        Assert.Equal(JsonValueKind.Array, unwrapped.GetProperty("handles").ValueKind);
+        Assert.Equal("1A3", unwrapped.GetProperty("handles")[1].GetString());
+        Assert.Equal(JsonValueKind.Object, unwrapped.GetProperty("attributes").ValueKind);
+        // Nested values are the caller's data and stay as written.
+        Assert.Equal("[1]", unwrapped.GetProperty("attributes").GetProperty("TAG").GetString());
+        // "101" is as likely a room number as a count: only the tool knows, and reads it by type.
+        Assert.Equal(JsonValueKind.String, unwrapped.GetProperty("count").ValueKind);
+        Assert.Equal(JsonValueKind.String, unwrapped.GetProperty("write").ValueKind);
+        Assert.Equal("A-Wall", unwrapped.GetProperty("layer").GetString());
+    }
+
+    [Theory]
+    [InlineData("text")]
+    [InlineData("contents")]
+    [InlineData("value")]
+    [InlineData("code")]
+    [InlineData("expression")]
+    [InlineData("name")]
+    [InlineData("description")]
+    public void Unwrapping_never_rereads_the_users_own_words(string argument)
+    {
+        // "[1]" is a perfectly good note, attribute value or reference mark.
+        var args = Body(JsonSerializer.Serialize(new Dictionary<string, string> { [argument] = "[1]" }));
+
+        var unwrapped = ToolArgs.UnwrapJsonText(args);
+
+        Assert.Equal("[1]", unwrapped.GetProperty(argument).GetString());
+    }
+
+    [Fact]
+    public void Unwrapping_changes_nothing_when_nothing_is_wrapped()
+    {
+        var args = Body("""{"handles":["1A2"],"layer":"0","note":"[not json","at":[1,2]}""");
+
+        Assert.Equal(args.GetRawText(), ToolArgs.UnwrapJsonText(args).GetRawText());
     }
 }

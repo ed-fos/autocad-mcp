@@ -22,8 +22,15 @@ public sealed class ToolArgumentException(string message, string? detail = null)
 /// The one rule that matters: absent and null both mean "not supplied", but a value that IS
 /// supplied with the wrong JSON type is an error, for optional arguments as much as required
 /// ones. Falling back to the default instead would silently run the tool with something the
-/// caller did not ask for — e.g. "write": "false" (a string) committing a write, or a layer
-/// name sent as an object landing on the current layer.
+/// caller did not ask for — e.g. a layer name sent as an object landing on the current layer.
+///
+/// One wrong type is read rather than refused: a STRING holding the JSON text of the value that
+/// was asked for ("false" for a flag, "12.5" for a number, "[\"1A2\",\"1A3\"]" for a list). A
+/// client that is given no typed schema for a tool sends every argument as text, so these arrive
+/// from real sessions, and each has exactly one meaning. That is the opposite of a fallback: the
+/// value the caller wrote is the value used. Text that does not parse as the expected type is
+/// still an error. See <see cref="UnwrapJsonText"/> and <see cref="ToolSchema.Coerce"/> for the
+/// same repair made once per call.
 /// </summary>
 public static class ToolArgs
 {
@@ -83,6 +90,7 @@ public static class ToolArgs
             {
                 JsonValueKind.True => true,
                 JsonValueKind.False => false,
+                JsonValueKind.String when TextAsBool(v.GetString()!) is { } flag => flag,
                 _ => throw WrongType(name, "true or false", v),
             }
             : fallback;
@@ -105,6 +113,7 @@ public static class ToolArgs
     /// </summary>
     public static double[] Coordinates(JsonElement value, string label)
     {
+        value = Unwrapped(value, JsonValueKind.Array);
         if (value.ValueKind != JsonValueKind.Array)
             throw WrongType(label, "an array like [x, y] or [x, y, z]", value);
 
@@ -118,6 +127,7 @@ public static class ToolArgs
     /// <summary>A value that must be an array of numbers, every item a number.</summary>
     public static double[] Numbers(JsonElement value, string label)
     {
+        value = Unwrapped(value, JsonValueKind.Array);
         if (value.ValueKind != JsonValueKind.Array)
             throw WrongType(label, "an array of numbers", value);
 
@@ -125,9 +135,7 @@ public static class ToolArgs
         var i = 0;
         foreach (var item in value.EnumerateArray())
         {
-            nums[i] = item.ValueKind == JsonValueKind.Number
-                ? item.GetDouble()
-                : throw WrongType($"{label}[{i}]", "a number", item);
+            nums[i] = AsDouble(item, $"{label}[{i}]");
             i++;
         }
 
@@ -140,6 +148,7 @@ public static class ToolArgs
     /// <summary>A value that must be an array of integers, every item an integer.</summary>
     public static int[] Integers(JsonElement value, string label)
     {
+        value = Unwrapped(value, JsonValueKind.Array);
         if (value.ValueKind != JsonValueKind.Array)
             throw WrongType(label, "an array of integers", value);
 
@@ -165,6 +174,12 @@ public static class ToolArgs
 
     private static int AsInt(JsonElement v, string name)
     {
+        if (v.ValueKind == JsonValueKind.String && TextAsNumber(v.GetString()!) is { } parsed)
+        {
+            if (parsed == Math.Floor(parsed) && parsed >= int.MinValue && parsed <= int.MaxValue) return (int)parsed;
+            throw WrongType(name, "an integer", v);
+        }
+
         if (v.ValueKind == JsonValueKind.Number)
         {
             if (v.TryGetInt32(out var i)) return i;
@@ -178,11 +193,16 @@ public static class ToolArgs
         throw WrongType(name, "an integer", v);
     }
 
-    private static double AsDouble(JsonElement v, string name) =>
-        v.ValueKind == JsonValueKind.Number ? v.GetDouble() : throw WrongType(name, "a number", v);
+    private static double AsDouble(JsonElement v, string name) => v.ValueKind switch
+    {
+        JsonValueKind.Number => v.GetDouble(),
+        JsonValueKind.String when TextAsNumber(v.GetString()!) is { } parsed => parsed,
+        _ => throw WrongType(name, "a number", v),
+    };
 
     private static string[] AsStringArray(JsonElement v, string name)
     {
+        v = Unwrapped(v, JsonValueKind.Array);
         if (v.ValueKind != JsonValueKind.Array)
             throw WrongType(name, "an array of strings", v);
 
@@ -197,6 +217,95 @@ public static class ToolArgs
         }
 
         return items;
+    }
+
+    // ------------------------------------------------------------------ values sent as text
+
+    /// <summary>"true" or "false", any case, as the flag it spells; null for anything else.</summary>
+    public static bool? TextAsBool(string text) => text.Trim().ToLowerInvariant() switch
+    {
+        "true" => true,
+        "false" => false,
+        _ => null,
+    };
+
+    /// <summary>
+    /// A finite number written the way JSON writes one ("12", "-0.5", "1e3"); null for anything
+    /// else, so "1,5", "12 in" and an empty string stay errors.
+    /// </summary>
+    public static double? TextAsNumber(string text)
+    {
+        var trimmed = text.Trim();
+        if (trimmed.Length == 0 || trimmed.Length > 64) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(trimmed);
+            return doc.RootElement.ValueKind == JsonValueKind.Number
+                && doc.RootElement.TryGetDouble(out var number) && double.IsFinite(number) ? number : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>
+    /// The array or object a string spells, when it spells one of <paramref name="wanted"/> kind;
+    /// otherwise the value unchanged, for the caller to accept or refuse as it always did.
+    /// </summary>
+    public static JsonElement Unwrapped(JsonElement value, JsonValueKind wanted)
+    {
+        if (value.ValueKind != JsonValueKind.String) return value;
+
+        var text = value.GetString()!.Trim();
+        var opens = wanted == JsonValueKind.Array ? '[' : '{';
+        var closes = wanted == JsonValueKind.Array ? ']' : '}';
+        if (text.Length < 2 || text[0] != opens || text[^1] != closes) return value;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(text);
+            return doc.RootElement.ValueKind == wanted ? doc.RootElement.Clone() : value;
+        }
+        catch (JsonException) { return value; }
+    }
+
+    /// <summary>
+    /// Arguments whose text is the user's own words or code. A string in one of these is never
+    /// reread as JSON, whatever it looks like: "[1]" is a perfectly good note or attribute value.
+    /// </summary>
+    private static readonly HashSet<string> FreeText = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "text", "contents", "content", "string", "value", "code", "prelude", "expression", "command",
+        "name", "newName", "description", "comments", "label", "title", "caption", "note", "notes",
+        "prefix", "suffix", "prompt", "tag", "rise", "override", "pattern", "fileNamePattern",
+    };
+
+    /// <summary>
+    /// For a tool that advertises no typed schema: each top-level argument sent as a string that
+    /// spells a JSON array or object becomes that array or object. A client with no schema to go
+    /// by sends "handles": "[\"1A2\",\"1A3\"]", and the tool then read a string where it
+    /// expected a list. Free-text arguments are left alone, and so is any string that is not valid
+    /// JSON. Numbers and flags are not touched here, because "101" is as likely a room number as a
+    /// count; they are read by type, where the tool asks for them (<see cref="Int"/>,
+    /// <see cref="Dbl"/>, <see cref="BoolOpt"/>).
+    /// </summary>
+    public static JsonElement UnwrapJsonText(JsonElement args)
+    {
+        if (args.ValueKind != JsonValueKind.Object) return args;
+
+        Dictionary<string, JsonElement>? repaired = null;
+        foreach (var member in args.EnumerateObject())
+        {
+            if (member.Value.ValueKind != JsonValueKind.String || FreeText.Contains(member.Name)) continue;
+
+            var unwrapped = Unwrapped(member.Value, JsonValueKind.Array);
+            if (unwrapped.ValueKind == JsonValueKind.String) unwrapped = Unwrapped(member.Value, JsonValueKind.Object);
+            if (unwrapped.ValueKind != JsonValueKind.String) (repaired ??= [])[member.Name] = unwrapped;
+        }
+        if (repaired is null) return args;
+
+        var rebuilt = new Dictionary<string, JsonElement>();
+        foreach (var member in args.EnumerateObject())
+            rebuilt[member.Name] = repaired.TryGetValue(member.Name, out var fixedValue) ? fixedValue : member.Value;
+        return JsonSerializer.SerializeToElement(rebuilt);
     }
 
     private static ToolArgumentException Missing(string name, string expected) =>
