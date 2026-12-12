@@ -91,8 +91,11 @@ builder.Services
                         Description = UndoPrefix(mutating, undo) + description,
                         // Older add-ins do not advertise schemas. New tools can expose their
                         // actual contract without changing discovery for existing tools.
+                        // Nulls are stripped here as well as at the source, so an add-in that
+                        // still writes "description": null does not lose its tools to a client
+                        // that validates schemas.
                         InputSchema = item.TryGetProperty("inputSchema", out var schema)
-                            && schema.ValueKind == JsonValueKind.Object ? schema.Clone() : PermissiveSchema,
+                            && schema.ValueKind == JsonValueKind.Object ? ToolSchema.WithoutNulls(schema) : PermissiveSchema,
                     });
                 }
             }
