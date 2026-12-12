@@ -69,4 +69,16 @@ public class CommandLineStateTests
         Assert.Contains("1000 ms", state.Hint);
         Assert.Contains("cancel_command", state.Hint);
     }
+
+    [Fact]
+    public void A_dialog_that_opened_after_the_expression_is_named()
+    {
+        var state = CommandLineState.DialogOpen("Plot - Model", "Call dismiss_dialog to cancel it.");
+
+        Assert.Equal(CommandLineState.Dialog, state.State);
+        Assert.Null(state.PendingCommand);
+        Assert.Contains("\"Plot - Model\"", state.Hint);
+        Assert.Contains("dismiss_dialog", state.Hint);
+        Assert.Contains("untitled", CommandLineState.DialogOpen(" ", "").Hint);
+    }
 }

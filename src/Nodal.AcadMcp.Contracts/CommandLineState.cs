@@ -12,6 +12,7 @@ public sealed record CommandLineState(string State, string? PendingCommand, int?
 {
     public const string Pending = "pending";
     public const string Unknown = "unknown";
+    public const string Dialog = "dialog";
 
     /// <summary>CMDACTIVE bit for a modal dialog, which Ctrl+C on the command line does not close.</summary>
     public const int DialogBit = 8;
@@ -31,6 +32,14 @@ public sealed record CommandLineState(string State, string? PendingCommand, int?
 
         return new CommandLineState(Pending, names, cmdActive, hint);
     }
+
+    /// <summary>
+    /// A modal dialog opened after the expression returned (a command it queued, say), so the
+    /// command line could not be read. The expression's own answer stands.
+    /// </summary>
+    public static CommandLineState DialogOpen(string title, string hint) => new(Dialog, null, null,
+        $"A dialog ({(string.IsNullOrWhiteSpace(title) ? "untitled" : "\"" + title.Trim() + "\"")}) opened after the expression "
+      + "returned, and AutoCAD runs no tool until it closes. " + hint);
 
     /// <summary>CMDACTIVE could not be read in time: the reply must not hang on this check.</summary>
     public static CommandLineState NotRead(int waitedMs) => new(Unknown, null, null,

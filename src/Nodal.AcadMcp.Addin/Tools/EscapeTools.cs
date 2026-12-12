@@ -88,10 +88,33 @@ internal static class EscapeTools
           + "'timeoutMs' (default 5000, 250 to 60000) bounds the wait; a command still active "
           + "after it is a 'still_active' error. Nothing is sent when no command is active. "
           + "Returns the command names that were cancelled. A modal dialog cannot be cancelled "
-          + "this way. Whatever the command already committed stays in the drawing.",
+          + "this way: use dismiss_dialog. Whatever the command already committed stays in the drawing.",
             mutating: true,
             UndoKind.ToolDefined,
             CancelCommand);
+
+        Router.Register("dismiss_dialog",
+            "Cancel the modal dialog that is open in front of AutoCAD, the way Esc or its close "
+          + "box would. While such a dialog is open AutoCAD runs no tool: every other call answers "
+          + "'blocked_by_dialog' with the dialog's title, and this is the call that clears it. It "
+          + "happens when a command that opens a dialog is typed through send_command or run_lisp "
+          + "(PLOT, LAYER, HATCH, most AutoCAD Architecture commands). It only ever cancels: it "
+          + "never presses OK, Yes or any other button, so whatever the dialog was about to do "
+          + "does not happen, and a question meant for the user stays theirs to answer. A dialog "
+          + "whose Cancel button is disabled is left alone ('dialog_cannot_cancel'). A progress "
+          + "window (a plot or publish job in progress) is not a question: calls behind it simply "
+          + "wait, and it is cancelled only with force:true, which stops that work. Returns "
+          + "'dialog' (title, className, the labels and buttons a Win32 dialog exposes; null when "
+          + "no dialog was open), 'closed', 'how' ('cancel' or 'close') and 'next', the dialog "
+          + "now in front if cancelling one revealed another (call again for that one). Then use "
+          + "cancel_command if the command itself is still waiting at a prompt. Optional: 'title' "
+          + "(cancel only if the dialog's title contains this text, so the dialog you were told "
+          + "about is the one that closes), 'force', 'timeoutMs' (default 3000, 500 to 15000). "
+          + "To avoid dialogs, use a typed tool, or the command's hyphen form (-PLOT, -LAYER) "
+          + "with FILEDIA 0.",
+            mutating: true,
+            UndoKind.ToolDefined,
+            DismissDialog);
 
         Router.Register("get_system_variable",
             "Read one AutoCAD system variable by name (e.g. CLAYER, OSMODE, DIMSTYLE). Returns the "
@@ -310,6 +333,64 @@ internal static class EscapeTools
     /// which at the bare prompt repeats the last command. CommandText.CancelSequence has no Enter.
     /// No document lock: queuing text needs none, and the command being cancelled may hold one.
     /// </summary>
+    /// <summary>
+    /// Never touches the main thread, which is what lets it run while the dialog is up. The
+    /// Router's dialog watch leaves it alone for the same reason: it queues no work.
+    /// </summary>
+    private static async Task<object?> DismissDialog(JsonElement args)
+    {
+        var timeout = Math.Clamp(Args.IntOpt(args, "timeoutMs", 3000), 500, 15_000);
+
+        var dialog = DialogWatch.Blocking();
+        if (dialog is null)
+            return new { dialog = (object?)null, closed = false, note = "No modal dialog is open in front of AutoCAD." };
+
+        var wanted = Args.StrOpt(args, "title");
+        if (!string.IsNullOrWhiteSpace(wanted) && !dialog.Title.Contains(wanted.Trim(), StringComparison.OrdinalIgnoreCase))
+            throw new AcadMcpException("dialog_mismatch",
+                $"The dialog in front is \"{dialog.Title}\", not \"{wanted.Trim()}\". Nothing was cancelled.",
+                "Call dismiss_dialog without 'title' to cancel the one in front, or ask the user.");
+
+        if (dialog.Working && !Args.BoolOpt(args, "force", false))
+            return new
+            {
+                dialog = Describe(dialog),
+                closed = false,
+                working = true,
+                note = "This window shows the progress of work AutoCAD is still doing, and closes by itself when the work "
+                     + "ends. Wait for it. Cancelling it stops that work: pass force:true only if that is what is wanted.",
+            };
+
+        var outcome = await DialogWatch.CancelAsync(dialog, timeout).ConfigureAwait(false);
+
+        if (outcome == CancelOutcome.CancelDisabled)
+            throw new AcadMcpException("dialog_cannot_cancel",
+                $"The dialog \"{dialog.Title}\" has its Cancel button disabled, so nothing was sent to it.",
+                "It is in the middle of something it does not let anyone interrupt. Wait and call again, or ask the user.");
+
+        var next = DialogWatch.Blocking();
+        if (outcome == CancelOutcome.StillOpen)
+        {
+            var prompt = next is not null && next.Handle != dialog.Handle
+                ? $"It answered with a prompt of its own, \"{next.Title}\""
+                  + (next.Buttons.Count > 0 ? " (buttons: " + string.Join(", ", next.Buttons) + ")" : "")
+                  + ". Call dismiss_dialog again to cancel that prompt, or ask the user to answer it."
+                : "It may not take a cancel at all. Ask the user to close it.";
+            throw new AcadMcpException("dialog_still_open", $"The dialog \"{dialog.Title}\" did not close when cancelled.", prompt);
+        }
+
+        return new
+        {
+            dialog = Describe(dialog),
+            closed = true,
+            how = outcome == CancelOutcome.Cancelled ? "cancel" : "close",
+            next = next is null ? null : Describe(next),
+        };
+
+        static object Describe(OpenDialog d) =>
+            new { title = d.Title, className = d.ClassName, text = d.Text, buttons = d.Buttons, working = d.Working };
+    }
+
     private static async Task<object?> CancelCommand(JsonElement args)
     {
         var timeout = Math.Clamp(Args.IntOpt(args, "timeoutMs", 5000), 250, 60_000);

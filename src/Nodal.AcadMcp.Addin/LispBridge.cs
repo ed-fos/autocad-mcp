@@ -112,6 +112,18 @@ public static class LispBridge
             try { value = await pending.Completion.Task.WaitAsync(TimeSpan.FromMilliseconds(timeoutMs)).ConfigureAwait(false); }
             catch (TimeoutException)
             {
+                // The usual reason an expression never returns: a command in it opened a dialog.
+                // A progress window is the other case: the command is slow, not stuck.
+                var dialog = DialogWatch.Blocking();
+                if (dialog is { Working: true })
+                    throw new AcadMcpException("lisp_timeout",
+                        $"AutoLISP did not return within {timeoutMs} ms: AutoCAD is still working and shows its progress in \"{dialog.Title}\".",
+                        "The expression is still running. Wait for it to finish, then inspect the drawing before retrying a mutation; "
+                        + "give slow commands such as plotting a longer timeoutMs. A running expression cannot be rolled back by this timeout.");
+                if (dialog is not null)
+                    throw new AcadMcpException(ModalDialogs.Code,
+                        $"AutoLISP did not return within {timeoutMs} ms: AutoCAD is showing a dialog (\"{dialog.Title}\") that the expression opened.",
+                        ModalDialogs.Hint(dialog.Text, dialog.Buttons) + " The expression is still waiting behind the dialog; what it did before stays.");
                 throw new AcadMcpException("lisp_timeout", $"AutoLISP did not return within {timeoutMs} ms.",
                     "The outcome is unknown; inspect the drawing before retrying a mutation. A running expression cannot be rolled back by this timeout.");
             }
@@ -149,6 +161,14 @@ public static class LispBridge
         catch (TimeoutException)
         {
             return CommandLineState.NotRead(CommandStateWaitMs);
+        }
+        catch (AcadMcpException ex) when (ex.Code == ModalDialogs.Code)
+        {
+            // A dialog opened after the expression returned, and the watch took this read back.
+            // The expression's own answer still stands; the reply says which dialog is in the way.
+            return DialogWatch.Blocking() is { } dialog
+                ? CommandLineState.DialogOpen(dialog.Title, ModalDialogs.Hint(dialog.Text, dialog.Buttons))
+                : CommandLineState.NotRead(CommandStateWaitMs);
         }
     }
 
@@ -244,9 +264,11 @@ public static class LispBridge
           + "pendingCommand (CMDNAMES, e.g. '-INSERT'), cmdActive and a hint to call "
           + "cancel_command (a lisp_error carries that hint as its detail); commandState "
           + "'unknown' means CMDACTIVE could not be read within 1 s (a drag prompt can delay "
+          + "it), 'dialog' means a dialog opened after the expression returned (the hint names "
           + "it), and no commandState means the command line was idle. A command that opens a "
-          + "dialog or hits (pause) waits for a person and the call times out, so use the '-' "
-          + "command-line form with FILEDIA 0. Values come back typed: "
+          + "dialog answers blocked_by_dialog with the dialog's name (dismiss_dialog cancels it), "
+          + "and one that hits (pause) waits for a person until the call times out, so use the "
+          + "'-' command-line form with FILEDIA 0. Values come back typed: "
           + "integers and reals as numbers, strings as strings, points as [x,y] or [x,y,z], "
           + "lists as nested JSON arrays, entity names as handle strings, nil as null, T as "
           + "true. LISP errors are caught and returned as an error envelope rather than popping "

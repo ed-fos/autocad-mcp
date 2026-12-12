@@ -33,6 +33,43 @@ internal static class Router
         JsonElement schema, ToolHandler handler) =>
         Tools[name] = (new ToolDescriptor(name, description, mutating, undo) { InputSchema = schema.Clone() }, handler);
 
+    private const int FirstLookMs = 600;
+    private const int LookEveryMs = 400;
+
+    /// <summary>
+    /// While a call has work waiting for the idle loop, looks for a modal dialog in front of
+    /// AutoCAD. One seen twice in a row is not a flicker: the waiting work is taken back and
+    /// fails with <see cref="ModalDialogs.Code"/>, so the call ends now and nothing runs later.
+    /// Work that has already started is left alone; a dialog it opened itself is its own to
+    /// report. A progress window is not a dialog waiting for anyone: AutoCAD is working behind
+    /// it and the call goes on waiting, as it would for any long command. Ends when the call does.
+    /// </summary>
+    private static async Task WatchForDialog(Task call, MainThread.CallScope scope)
+    {
+        try
+        {
+            var seen = 0;
+            var wait = FirstLookMs;
+            while (true)
+            {
+                await Task.WhenAny(call, Task.Delay(wait)).ConfigureAwait(false);
+                if (call.IsCompleted) return;
+                wait = LookEveryMs;
+
+                if (!scope.AnyWaiting || DialogWatch.Blocking() is not { Working: false } dialog) { seen = 0; continue; }
+                if (++seen < 2) continue;
+
+                scope.AbandonWaiting(partWay => new AcadMcpException(ModalDialogs.Code,
+                    ModalDialogs.Message(dialog.Title, partWay), ModalDialogs.Hint(dialog.Text, dialog.Buttons)));
+                seen = 0;
+            }
+        }
+        catch
+        {
+            // The watcher must never take a call down; without it the call simply waits, as before.
+        }
+    }
+
     internal static async Task<ToolEnvelope> Invoke(string name, JsonElement args)
     {
         if (!Tools.TryGetValue(name, out var entry))
@@ -54,8 +91,23 @@ internal static class Router
             {
                 args = ToolArgs.UnwrapJsonText(args);
             }
-            var result = await entry.Handler(args).ConfigureAwait(false);
-            return ToolEnvelope.Success(result);
+            // A modal dialog stops the idle loop every tool runs on. Watch for one while this
+            // call waits, so it answers with the dialog's name instead of waiting for a person.
+            DialogWatch.Observe();
+            var scope = MainThread.BeginCall();
+            var call = entry.Handler(args);
+            _ = WatchForDialog(call, scope);
+            try
+            {
+                var result = await call.ConfigureAwait(false);
+                return ToolEnvelope.Success(result);
+            }
+            finally
+            {
+                // Note what the call left on screen (a palette it opened, say), so that window is
+                // not taken for a dialog that opens later.
+                DialogWatch.Observe(force: true);
+            }
         }
         catch (AcadMcpException ex)
         {

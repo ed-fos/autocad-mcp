@@ -49,11 +49,87 @@ internal static class MainThread
         }
     }
 
+    /// <summary>
+    /// The work one tool call has put on the queue. A modal dialog stops the idle loop, so work
+    /// queued while one is open would sit there until a person closes it and then run, long
+    /// after the caller gave up. The router watches for that and takes back whatever has not
+    /// started, which then fails at once and is skipped when its turn finally comes.
+    /// </summary>
+    internal sealed class CallScope
+    {
+        private readonly List<Work> _work = [];
+
+        internal Work Add(Action<Exception> fail)
+        {
+            var work = new Work(fail);
+            lock (_work) _work.Add(work);
+            return work;
+        }
+
+        /// <summary>Whether any of this call's work is still waiting for the idle loop.</summary>
+        internal bool AnyWaiting
+        {
+            get { lock (_work) return _work.Exists(w => w.IsWaiting); }
+        }
+
+        /// <summary>
+        /// Fails every piece of work that has not started. <paramref name="error"/> is told
+        /// whether earlier work of the same call already ran, so the message can say so.
+        /// </summary>
+        internal int AbandonWaiting(Func<bool, Exception> error)
+        {
+            List<Work> waiting;
+            bool ranSome;
+            lock (_work)
+            {
+                ranSome = _work.Exists(w => !w.IsWaiting);
+                waiting = _work.FindAll(w => w.IsWaiting);
+            }
+            var abandoned = 0;
+            foreach (var work in waiting)
+                if (work.TryAbandon(error(ranSome))) abandoned++;
+            return abandoned;
+        }
+    }
+
+    /// <summary>One queued piece of work: waiting, started, or taken back before it started.</summary>
+    internal sealed class Work(Action<Exception> fail)
+    {
+        private const int Waiting = 0, Started = 1, Abandoned = 2;
+        private int _state;
+
+        internal bool IsWaiting => Volatile.Read(ref _state) == Waiting;
+
+        /// <summary>Claims the work for the main thread. False when it was taken back first.</summary>
+        internal bool TryStart() => Interlocked.CompareExchange(ref _state, Started, Waiting) == Waiting;
+
+        internal bool TryAbandon(Exception error)
+        {
+            if (Interlocked.CompareExchange(ref _state, Abandoned, Waiting) != Waiting) return false;
+            fail(error);
+            return true;
+        }
+    }
+
+    private static readonly AsyncLocal<CallScope?> Scope = new();
+
+    /// <summary>Starts tracking the queued work of the tool call being dispatched on this async flow.</summary>
+    internal static CallScope BeginCall()
+    {
+        var scope = new CallScope();
+        Scope.Value = scope;
+        return scope;
+    }
+
+    private static Work Track(Action<Exception> fail) => Scope.Value?.Add(fail) ?? new Work(fail);
+
     internal static Task<T> InvokeAsync<T>(Func<T> func)
     {
         var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var work = Track(ex => tcs.TrySetException(ex));
         Queue.Enqueue(() =>
         {
+            if (!work.TryStart()) return;
             try { tcs.TrySetResult(func()); }
             catch (Exception ex) { tcs.TrySetException(ex); }
         });
@@ -75,9 +151,11 @@ internal static class MainThread
     internal static Task<T> InCommandContextAsync<T>(Func<T> func, Action? preflight = null)
     {
         var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var work = Track(ex => tcs.TrySetException(ex));
 
         Queue.Enqueue(() =>
         {
+            if (!work.TryStart()) return;
             try
             {
                 var docs = AcApp.DocumentManager;

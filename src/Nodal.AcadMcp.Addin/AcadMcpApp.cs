@@ -87,6 +87,8 @@ public sealed class AcadMcpApp : IExtensionApplication
 
         try
         {
+            // This runs on the main thread, the one place AutoCAD's window is safe to ask for.
+            try { DialogWatch.Remember(AcApp.MainWindow?.Handle ?? 0); } catch { /* found again from the process when needed */ }
             HttpBridge.Start(AcadMcpProtocol.DefaultPort);
 
             var note = HttpBridge.Port == AcadMcpProtocol.DefaultPort
