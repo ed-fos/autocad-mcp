@@ -62,6 +62,18 @@ namespace Nodal.AcadMcp.Addin.Tools;
 /// sitting at the WCS origin on ACA's G-Elev / G-Sect layer key; it is a live, regenerable ACA
 /// object, not exploded linework.
 ///
+/// REFRESH. SectionUtilities.GenerateSection(resultId, Section2d's class, "", "", showDialog: false,
+/// caption) regenerates an existing AEC_2D_SECTION in place: same handle, same position, layer and
+/// style, and no dialog (measured in ACA 2027; it returns the section line's id). It is what the
+/// Refresh command does. The Regenerate command opens the Generate Section/Elevation dialog,
+/// which no tool can answer. Refresh does NOT reuse the objects the result was generated from:
+/// it takes every visible entity inside the line's box, plain lines, circles and text included,
+/// and they come out as linework in the result (measured: 22 segments became 55). An entity that
+/// is not visible is left out, so refresh_section hides what the create tools would not have
+/// selected for the length of the call and shows it again before the transaction commits. The
+/// result and its line can be hidden as well: the regeneration still works, and the line's
+/// IncludedEntities then holds exactly the model objects.
+///
 /// DEFAULTS COME FROM ACA, NOT FROM CONSTANTS. SetToStandard gives the line a unit-aware depth,
 /// height and lower extension (120 / 120 / 12 in an imperial drawing); the tool only overrides the
 /// ones the caller actually passed. Label text defaults to TEXTSIZE scaled by DIMSCALE (or the
@@ -99,6 +111,25 @@ internal static class AcaSectionTools
             + "true — placeAt, label, labelHeight, labelLayer. The section cuts along the line and "
             + "looks to the LEFT of its travel direction.",
             mutating: true, CreateSection);
+
+        Reg("refresh_section",
+            "Bring existing 2D sections and elevations up to date with the model, in place and "
+            + "without a dialog: each AEC_2D_SECTION keeps its handle, position, layer, style and "
+            + "any edits made to its linework. Use this, not the Regenerate command "
+            + "(2DSECTIONRESULTUPDATE), which opens the Generate Section/Elevation dialog and stops "
+            + "every tool until it is closed. Optional 'handles': 2D results, or section and "
+            + "elevation lines (every result of that line); omit to refresh every result in "
+            + "'space' (model|current, default model). Each is regenerated from what its line "
+            + "sees now, chosen the way create_elevation chooses: every AEC object, 3D solid and "
+            + "block, so objects added since appear and erased ones go, while plain linework, text "
+            + "and dimensions inside the line's box stay out (AutoCAD Architecture's own Refresh "
+            + "draws those into the result). 'include' (handles) generates from exactly those "
+            + "objects instead; 'includeSpaces' (default false) and 'excludeLayers' work as in "
+            + "create_elevation. Returns, per result, its line, the extents before and after, "
+            + "whether they changed, and how many model objects it now shows; results whose line "
+            + "was erased are listed under 'skipped', and objects that could not be kept out "
+            + "under 'couldNotHide'. One undo step.",
+            mutating: true, RefreshSection);
     }
 
     private static void Reg(string name, string description, bool mutating, ToolHandler impl) =>
@@ -439,6 +470,239 @@ internal static class AcaSectionTools
         }
     }
 
+    /// <summary>What one refresh did, carried from the write to the read that reports it.
+    /// Holds no ACA type, so the async state machine that keeps it loads anywhere.</summary>
+    private sealed class RefreshOutcome
+    {
+        public List<RefreshedResult> Refreshed { get; } = [];
+        public List<object> Skipped { get; } = [];
+        public List<string> NotHidden { get; } = [];
+        public string? SelectionNote { get; set; }
+        public int Hidden { get; set; }
+        public bool UcsWasWorld { get; set; }
+    }
+
+    private sealed record RefreshedResult(
+        ObjectId Id, string Handle, string Layer, string LineHandle, string LineKind, string LineName,
+        Extents3d? Before, int Objects);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task<object?> RefreshSection(JsonElement a)
+    {
+        var outcome = await Acad.Write(ctx => RefreshCore(ctx, a));
+
+        // The new extents are read in a second transaction. Inside the one that regenerated it,
+        // a result can still answer with its old extents (measured: straight after a cancelled
+        // Generate Section/Elevation dialog on that result), and the report would then say
+        // nothing changed.
+        return await Acad.Read<object?>(ctx => RefreshReport(ctx, outcome));
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static object? RefreshReport(AcadContext ctx, RefreshOutcome outcome)
+    {
+        var refreshed = new List<object>();
+        foreach (var item in outcome.Refreshed)
+        {
+            var section = (AecSection2d)ctx.Tr.GetObject(item.Id, OpenMode.ForRead);
+            Extents3d? after = null;
+            try { after = section.GeometricExtents; }
+            catch (Autodesk.AutoCAD.Runtime.Exception) { /* nothing left in view */ }
+
+            refreshed.Add(new
+            {
+                handle = item.Handle,
+                layer = item.Layer,
+                line = new { handle = item.LineHandle, kind = item.LineKind, name = item.LineName },
+                before = item.Before is { } b ? new { min = Arr(b.MinPoint), max = Arr(b.MaxPoint) } : null,
+                after = after is { } e ? new { min = Arr(e.MinPoint), max = Arr(e.MaxPoint) } : null,
+                width = after is { } sized ? sized.MaxPoint.X - sized.MinPoint.X : 0.0,
+                height = after is { } tall ? tall.MaxPoint.Y - tall.MinPoint.Y : 0.0,
+                extentsChanged = ExtentsDiffer(item.Before, after),
+                objects = item.Objects,
+                empty = after is null,
+                hasUserEdits = section.HasUserEdits,
+            });
+        }
+
+        return new
+        {
+            refreshed,
+            count = refreshed.Count,
+            skipped = outcome.Skipped.Count > 0 ? outcome.Skipped : null,
+            selection = outcome.SelectionNote,
+            hiddenDuringRefresh = outcome.Hidden,
+            couldNotHide = outcome.NotHidden.Count > 0 ? outcome.NotHidden.Take(50).ToList() : null,
+            couldNotHideNote = outcome.NotHidden.Count > 0
+                ? $"{outcome.NotHidden.Count} object(s) could not be hidden for the refresh. Any that lie inside a line's box may be drawn in its result."
+                : null,
+            ucs = new { wasWorld = outcome.UcsWasWorld, pinnedToWorld = !outcome.UcsWasWorld },
+            note = refreshed.Count == 0 && outcome.Skipped.Count == 0
+                ? "There are no 2D section or elevation results here to refresh."
+                : null,
+        };
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static RefreshOutcome RefreshCore(AcadContext ctx, JsonElement a)
+    {
+        var db = ctx.Db;
+        var tr = ctx.Tr;
+        var ed = ctx.Ed;
+
+        // ---- which results ---------------------------------------------------------------
+        var outcome = new RefreshOutcome();
+        var targets = new List<ObjectId>();
+        var skipped = outcome.Skipped;
+        var asked = Args.StrArrayOpt(a, "handles");
+        if (asked.Length > 0)
+        {
+            foreach (var handle in asked)
+            {
+                var id = Acad.ToObjectId(db, handle);
+                switch (tr.GetObject(id, OpenMode.ForRead))
+                {
+                    case AecSection2d:
+                        if (!targets.Contains(id)) targets.Add(id);
+                        break;
+                    case AecClipVolume line:
+                        // A result usually sits beside its line (in model space, or in the block
+                        // definition both came in with), but it can have been moved to a layout:
+                        // look beside the line and on every layout before saying there is none.
+                        var spaces = new List<ObjectId> { line.BlockId };
+                        foreach (DBDictionaryEntry layout in (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead))
+                        {
+                            var spaceOfLayout = ((Layout)tr.GetObject(layout.Value, OpenMode.ForRead)).BlockTableRecordId;
+                            if (!spaces.Contains(spaceOfLayout)) spaces.Add(spaceOfLayout);
+                        }
+                        var found = 0;
+                        foreach (var space in spaces)
+                            foreach (ObjectId other in (BlockTableRecord)tr.GetObject(space, OpenMode.ForRead))
+                                if (tr.GetObject(other, OpenMode.ForRead) is AecSection2d result && result.ClipVolumeId == id)
+                                {
+                                    if (!targets.Contains(other)) targets.Add(other);
+                                    found++;
+                                }
+                        if (found == 0)
+                            skipped.Add(new
+                            {
+                                handle,
+                                reason = "This line has no 2D result beside it, in model space or on any layout. Generate one with create_elevation or create_section.",
+                            });
+                        break;
+                    default:
+                        throw new AcadMcpException("wrong_type",
+                            $"'{handle}' is not a 2D section or elevation result, nor a section or elevation line.",
+                            "Results are AEC_2D_SECTION objects; list_aec_objects shows them.");
+                }
+            }
+        }
+        else
+        {
+            var target = Args.StrOpt(a, "space", "model") ?? "model";
+            var spaceId = target.Equals("current", StringComparison.OrdinalIgnoreCase)
+                ? db.CurrentSpaceId
+                : SymbolUtilityServices.GetBlockModelSpaceId(db);
+            foreach (ObjectId id in (BlockTableRecord)tr.GetObject(spaceId, OpenMode.ForRead))
+                if (tr.GetObject(id, OpenMode.ForRead) is AecSection2d) targets.Add(id);
+        }
+
+        var resultClass = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(AecSection2d));
+
+        var savedUcs = ed.CurrentUserCoordinateSystem;
+        var ucsWasWorld = savedUcs.IsEqualTo(Matrix3d.Identity);
+        if (!ucsWasWorld) ed.CurrentUserCoordinateSystem = Matrix3d.Identity;
+        outcome.UcsWasWorld = ucsWasWorld;
+
+        // Entities this call made invisible, by the space they are in. Every one is shown again
+        // in the finally below; if anything throws first, the transaction is abandoned and the
+        // drawing never sees the change.
+        var hiddenBySpace = new Dictionary<ObjectId, List<Entity>>();
+        try
+        {
+            foreach (var id in targets)
+            {
+                var section = (AecSection2d)tr.GetObject(id, OpenMode.ForRead);
+                var handle = section.Handle.ToString();
+
+                var lineId = section.ClipVolumeId;
+                if (lineId.IsNull || lineId.IsErased || tr.GetObject(lineId, OpenMode.ForRead) is not AecClipVolume line)
+                {
+                    skipped.Add(new { handle, reason = "Its section or elevation line no longer exists, so there is nothing to regenerate it from." });
+                    continue;
+                }
+
+                // Leave only what the create tools would select visible in the line's space. The
+                // result and its line may be hidden too: ACA regenerates them all the same
+                // (measured), and the result then stays out of its own selection.
+                if (!hiddenBySpace.ContainsKey(line.BlockId))
+                {
+                    var space = (BlockTableRecord)tr.GetObject(line.BlockId, OpenMode.ForRead);
+                    var (wanted, note) = BuildSelection(ctx, a, space, ObjectId.Null);
+                    outcome.SelectionNote ??= note;
+                    var keep = new HashSet<ObjectId>();
+                    foreach (ObjectId wantedId in wanted) keep.Add(wantedId);
+
+                    var hidden = new List<Entity>();
+                    foreach (ObjectId other in space)
+                    {
+                        if (keep.Contains(other)) continue;
+                        if (tr.GetObject(other, OpenMode.ForRead) is not Entity entity || !entity.Visible) continue;
+                        // Reopened for write with forceOpenOnLockedLayer: an object on a locked layer
+                        // must not be drawn into the result either. One that refuses to be hidden
+                        // (a proxy that does not allow it, say) is reported and left as it is,
+                        // rather than failing the refresh for the whole drawing.
+                        try
+                        {
+                            entity = (Entity)tr.GetObject(other, OpenMode.ForWrite, false, true);
+                            entity.Visible = false;
+                            hidden.Add(entity);
+                        }
+                        catch (Autodesk.AutoCAD.Runtime.Exception)
+                        {
+                            outcome.NotHidden.Add(other.Handle.ToString());
+                        }
+                    }
+                    hiddenBySpace[line.BlockId] = hidden;
+                    outcome.Hidden += hidden.Count;
+                }
+
+                Extents3d? before = null;
+                try { before = section.GeometricExtents; }
+                catch (Autodesk.AutoCAD.Runtime.Exception) { /* an empty result has no extents */ }
+
+                var answer = AecSectionUtilities.GenerateSection(id, resultClass, "", "", false,
+                    line is AecSectionLine ? "Nodal section" : "Nodal elevation");
+                if (answer.IsNull)
+                    throw new AcadMcpException("generation_failed", $"ACA could not regenerate the 2D result '{handle}'.");
+
+                var objects = 0;
+                foreach (ObjectId included in line.IncludedEntities)
+                    if (!included.IsErased && tr.GetObject(included, OpenMode.ForRead) is not (AecSection2d or AecClipVolumeResult)) objects++;
+
+                outcome.Refreshed.Add(new RefreshedResult(
+                    id, handle, section.Layer, line.Handle.ToString(),
+                    line is AecSectionLine ? "BuildingSectionLine" : "BuildingElevationLine",
+                    line.Name, before, objects));
+            }
+        }
+        finally
+        {
+            foreach (var hidden in hiddenBySpace.Values)
+                foreach (var entity in hidden)
+                    entity.Visible = true;
+            if (!ucsWasWorld) ed.CurrentUserCoordinateSystem = savedUcs;
+        }
+
+        return outcome;
+    }
+
+    private static bool ExtentsDiffer(Extents3d? before, Extents3d? after)
+    {
+        if (before is not { } b || after is not { } a) return before.HasValue != after.HasValue;
+        return !(b.MinPoint.IsEqualTo(a.MinPoint, Tolerance.Global) && b.MaxPoint.IsEqualTo(a.MaxPoint, Tolerance.Global));
+    }
+
     /// <summary>
     /// What ACA generates from. Explicit 'include' handles win; otherwise every AEC object, 3D solid
     /// and block reference in the target space, minus spaces (unless includeSpaces), minus other
@@ -510,6 +774,7 @@ internal static class AcaSectionTools
 
     private static Task<object?> CreateElevation(JsonElement a) => throw Unavailable();
     private static Task<object?> CreateSection(JsonElement a) => throw Unavailable();
+    private static Task<object?> RefreshSection(JsonElement a) => throw Unavailable();
 
     private static AcadMcpException Unavailable() =>
         new("aca_unavailable",
