@@ -70,6 +70,74 @@ public static class ToolSchema
         }
     }
 
+    /// <summary>
+    /// The value with every string that spells the type its schema asks for turned into that
+    /// type: "false" where a boolean belongs, "12.5" where a number does, "[\"1A2\"]" where an
+    /// array does. Some clients send a typed argument as text; each of these has one meaning, so
+    /// reading it is not guessing. A string where the schema asks for a string, or for nothing in
+    /// particular, is never touched, and text that does not spell the type is left for
+    /// <see cref="Validate"/> to refuse.
+    /// </summary>
+    public static JsonElement Coerce(JsonElement value, JsonElement schema)
+    {
+        var node = JsonNode.Parse(value.GetRawText());
+        var changed = false;
+        var result = Coerce(node, schema, ref changed);
+        return changed ? JsonSerializer.SerializeToElement(result) : value;
+    }
+
+    private static JsonNode? Coerce(JsonNode? node, JsonElement schema, ref bool changed)
+    {
+        if (node is null || schema.ValueKind != JsonValueKind.Object) return node;
+        var type = schema.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
+
+        if (node is JsonValue scalar && scalar.TryGetValue<string>(out var text))
+        {
+            JsonNode? reread = type switch
+            {
+                "boolean" => ToolArgs.TextAsBool(text) is { } flag ? JsonValue.Create(flag) : null,
+                "number" => ToolArgs.TextAsNumber(text) is { } number ? JsonValue.Create(number) : null,
+                "integer" => ToolArgs.TextAsNumber(text) is { } whole && whole == Math.Floor(whole)
+                    && Math.Abs(whole) <= long.MaxValue ? JsonValue.Create((long)whole) : null,
+                "array" => Reparse(text, JsonValueKind.Array),
+                "object" => Reparse(text, JsonValueKind.Object),
+                _ => null,
+            };
+            if (reread is null) return node;
+            changed = true;
+            node = reread;
+        }
+
+        if (type == "object" && node is JsonObject obj
+            && schema.TryGetProperty("properties", out var properties) && properties.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var name in obj.Select(member => member.Key).ToList())
+            {
+                if (!properties.TryGetProperty(name, out var child)) continue;
+                var before = obj[name];
+                var after = Coerce(before, child, ref changed);
+                if (!ReferenceEquals(before, after)) obj[name] = after;
+            }
+        }
+        else if (type == "array" && node is JsonArray array && schema.TryGetProperty("items", out var items))
+        {
+            for (var i = 0; i < array.Count; i++)
+            {
+                var before = array[i];
+                var after = Coerce(before, items, ref changed);
+                if (!ReferenceEquals(before, after)) array[i] = after;
+            }
+        }
+        return node;
+
+        static JsonNode? Reparse(string text, JsonValueKind wanted)
+        {
+            using var doc = JsonDocument.Parse(JsonSerializer.Serialize(text));
+            var unwrapped = ToolArgs.Unwrapped(doc.RootElement, wanted);
+            return unwrapped.ValueKind == wanted ? JsonNode.Parse(unwrapped.GetRawText()) : null;
+        }
+    }
+
     public static string? Validate(JsonElement value, JsonElement schema, string path = "arguments")
     {
         var type = schema.TryGetProperty("type", out var t) ? t.GetString() : null;

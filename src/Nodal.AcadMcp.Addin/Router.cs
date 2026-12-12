@@ -41,10 +41,18 @@ internal static class Router
 
         try
         {
+            // Some clients send typed arguments as text: every argument when the tool advertises
+            // no typed schema, and now and then a list even when it does. Reread the ones with a
+            // single meaning before the tool sees them. See ToolArgs for what is and is not reread.
             if (entry.Desc.InputSchema is { } schema)
             {
+                args = ToolSchema.Coerce(args, schema);
                 var error = ToolSchema.Validate(args, schema);
                 if (error is not null) return ToolEnvelope.Failure("bad_argument", error);
+            }
+            else
+            {
+                args = ToolArgs.UnwrapJsonText(args);
             }
             var result = await entry.Handler(args).ConfigureAwait(false);
             return ToolEnvelope.Success(result);

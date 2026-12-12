@@ -113,4 +113,78 @@ public class ToolSchemaTests
         Assert.NotNull(ToolSchema.Validate(Json("""{"handle":5}"""), clean));
         Assert.NotNull(ToolSchema.Validate(Json("""{}"""), clean));
     }
+
+    // ------------------------------------------------------------------ typed arguments sent as text
+
+    private static readonly JsonElement Typed = ToolSchema.Object(["handles"],
+        ("handles", ToolSchema.Array(ToolSchema.Text(), 1, 100)),
+        ("at", ToolSchema.Point()),
+        ("size", ToolSchema.Number(0)),
+        ("count", ToolSchema.Integer(1, 10)),
+        ("erase", ToolSchema.Flag()),
+        ("layer", ToolSchema.Text()),
+        ("scale", ToolSchema.Any()),
+        ("custom", ToolSchema.Map()));
+
+    [Fact]
+    public void Coercion_rereads_each_string_that_spells_the_type_the_schema_asks_for()
+    {
+        var sent = Json("""
+            {
+              "handles": "[\"1A2\",\"1A3\"]",
+              "at": ["1", "2.5", 0],
+              "size": "12.5",
+              "count": "3",
+              "erase": "false",
+              "custom": "{\"a\":\"b\"}"
+            }
+            """);
+        Assert.NotNull(ToolSchema.Validate(sent, Typed));
+
+        var coerced = ToolSchema.Coerce(sent, Typed);
+
+        Assert.Null(ToolSchema.Validate(coerced, Typed));
+        Assert.Equal("1A3", coerced.GetProperty("handles")[1].GetString());
+        Assert.Equal(2.5, coerced.GetProperty("at")[1].GetDouble());
+        Assert.Equal(12.5, coerced.GetProperty("size").GetDouble());
+        Assert.Equal(3, coerced.GetProperty("count").GetInt32());
+        Assert.Equal(JsonValueKind.False, coerced.GetProperty("erase").ValueKind);
+        Assert.Equal("b", coerced.GetProperty("custom").GetProperty("a").GetString());
+    }
+
+    [Fact]
+    public void Coercion_leaves_strings_alone_where_a_string_or_anything_is_allowed()
+    {
+        // A layer named 101, a scale given as "1:48" or as "0.02": all are the caller's text.
+        var sent = Json("""{"handles":["1A2"],"layer":"101","scale":"0.02"}""");
+
+        var coerced = ToolSchema.Coerce(sent, Typed);
+
+        Assert.Equal(sent.GetRawText(), coerced.GetRawText());
+        Assert.Equal(JsonValueKind.String, coerced.GetProperty("layer").ValueKind);
+        Assert.Equal(JsonValueKind.String, coerced.GetProperty("scale").ValueKind);
+    }
+
+    [Theory]
+    [InlineData("""{"handles":["1A2"],"size":"12 in"}""", "arguments.size must be number.")]
+    [InlineData("""{"handles":["1A2"],"count":"2.5"}""", "arguments.count must be integer.")]
+    [InlineData("""{"handles":["1A2"],"erase":"no"}""", "arguments.erase must be boolean.")]
+    [InlineData("""{"handles":"1A2,1A3"}""", "arguments.handles must be array.")]
+    public void Coercion_leaves_text_that_does_not_spell_the_type_to_be_refused(string json, string error)
+    {
+        var sent = Json(json);
+
+        var coerced = ToolSchema.Coerce(sent, Typed);
+
+        Assert.Equal(sent.GetRawText(), coerced.GetRawText());
+        Assert.Equal(error, ToolSchema.Validate(coerced, Typed));
+    }
+
+    [Fact]
+    public void Coercion_returns_correct_arguments_untouched()
+    {
+        var sent = Json("""{"handles":["1A2"],"at":[1,2,3],"size":2,"erase":true,"custom":{"a":"b"}}""");
+
+        Assert.Equal(sent.GetRawText(), ToolSchema.Coerce(sent, Typed).GetRawText());
+    }
 }
