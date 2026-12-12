@@ -15,8 +15,9 @@
       * dotnet build never fails because acad.exe has the DLL open
       * the next AutoCAD start picks up the new build automatically
 
-    The manifest sets LoadOnAutoCADStartup="false" on purpose. The bridge executes
-    arbitrary code, so it is opt-in per session: type NODALMCPSTART in AutoCAD.
+    The add-in loads when AutoCAD starts, but loading is not listening. The bridge
+    executes arbitrary code, so it stays shut until the user opens it in that session:
+    the ribbon's Start button, or NODALMCPSTART.
 
     Runs on Windows PowerShell 5.1 (which ships with Windows) as well as pwsh 7.
 
@@ -130,7 +131,10 @@ Write-Host "Add-in  -> $contentsAbs" -ForegroundColor Green
 if (-not $NoBuild) { Write-Host "Server  -> $serverRoot" -ForegroundColor Green }
 
 # ---------------------------------------------------------------- manifest
-# SeriesMin/Max R26.0 == AutoCAD 2027. ADT covers AutoCAD Architecture.
+# SeriesMin/Max R26.0 == AutoCAD 2027. Each product's autoloader takes only a bundle that
+# names it: AutoCAD is plain AutoCAD, ADT is AutoCAD Architecture, Civil3D is Civil 3D.
+# The other toolsets (Map, ACADM, MEP, ACADE, Plant3D) are left out because the add-in has
+# not been tested in them; add the token here to try one.
 $manifest = @"
 <?xml version="1.0" encoding="utf-8"?>
 <ApplicationPackage
@@ -140,16 +144,16 @@ $manifest = @"
   Name="Nodal AcadMcp"
   ProductCode="{7E2C9A14-6B3D-4F58-9C21-0A5E4D8B7F36}"
   UpgradeCode="{2B8F41D7-5C6A-4E39-BD02-9F7A3C1E6D84}"
-  Description="Nodal MCP bridge for AutoCAD and AutoCAD Architecture">
+  Description="Nodal MCP bridge for AutoCAD, AutoCAD Architecture and Civil 3D">
   <CompanyDetails Name="Nodal" Url="https://github.com/ed-fos/autocad-mcp" Email="" />
-  <RuntimeRequirements Platform="AutoCAD|ADT" SeriesMin="R26.0" SeriesMax="R26.0"
+  <RuntimeRequirements Platform="AutoCAD|ADT|Civil3D" SeriesMin="R26.0" SeriesMax="R26.0"
                        OS="Win64" SupportPath="./$contentsRel" />
   <Components>
     <!-- No AppType attribute: "ManagedDotNet" is not a valid value and makes the autoloader
          silently skip the entry. Autodesk's own shipped bundles omit it and let AutoCAD infer
          the module type from the extension.
 
-         LoadOnAutoCADStartup is TRUE, and that is not a security regression — loading the
+         LoadOnAutoCADStartup is TRUE, and that is not a security regression: loading the
          module is not the same as opening the bridge. Initialize() registers commands and the
          ribbon and opens NO socket; the endpoint that executes arbitrary code stays shut until
          the user clicks Start or types NODALMCPSTART.
@@ -168,7 +172,7 @@ $manifest = @"
 </ApplicationPackage>
 "@
 
-# UTF8 without BOM — the autoloader is fussy about a leading BOM before the XML decl.
+# UTF8 without BOM: the autoloader is fussy about a leading BOM before the XML decl.
 [System.IO.File]::WriteAllText(
     (Join-Path $bundleRoot 'PackageContents.xml'),
     $manifest,
