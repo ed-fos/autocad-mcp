@@ -10,6 +10,8 @@ year is a retarget rather than a feature bump.
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-15
+
 Block authoring, Civil 3D and Vehicle Tracking, and an end to sessions left waiting behind a
 dialog. 185 tools (91 AutoCAD, 80 AutoCAD Architecture, 14 Civil 3D), up from 159.
 
