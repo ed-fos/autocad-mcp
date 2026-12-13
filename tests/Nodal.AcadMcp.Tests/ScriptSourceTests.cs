@@ -128,6 +128,73 @@ public class ScriptSourceTests
         Assert.Null(ScriptSource.Locate(null, 0));
     }
 
+    // ------------------------------------------------------------------ temporaries
+
+    [Fact]
+    public void Own_hands_the_object_back_and_lists_it_for_the_bridge_to_dispose()
+    {
+        var owned = RunAndReadOwned(null, "var a = Own(new System.IO.MemoryStream());\nvar b = Own(new System.IO.MemoryStream());\nreturn a.CanRead && b.CanRead;",
+            out var value);
+
+        Assert.Equal(true, value);
+        Assert.Equal(2, owned.Count);
+        Assert.All(owned, item => Assert.IsType<MemoryStream>(item));
+    }
+
+    [Fact]
+    public void Own_ignores_null_and_keeps_what_was_listed_when_the_snippet_throws()
+    {
+        var owned = RunAndReadOwned(null,
+            "Own<System.IO.MemoryStream>(null);\nOwn(new System.IO.MemoryStream());\nthrow new InvalidOperationException(\"stop\");",
+            out _, expectThrow: true);
+
+        Assert.Single(owned);
+    }
+
+    [Fact]
+    public void A_snippet_may_declare_its_own_Own_without_a_compile_error()
+    {
+        // Helper libraries written before Own existed must keep compiling.
+        var emit = Compile("T Own<T>(T item) => item;", "return Own(1);", ["System"], NoAliases);
+
+        Assert.DoesNotContain(emit.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    private static List<IDisposable> RunAndReadOwned(string? prelude, string code, out object? value, bool expectThrow = false)
+    {
+        using var pe = new MemoryStream();
+        using var pdb = new MemoryStream();
+        var emit = Compile(prelude, code, ["System"], NoAliases, pe, pdb);
+        Assert.True(emit.Success, string.Join("\n", emit.Diagnostics));
+
+        pe.Position = 0;
+        pdb.Position = 0;
+        var context = new AssemblyLoadContext("ScriptSourceTests.Own", isCollectible: true);
+        try
+        {
+            var host = context.LoadFromStream(pe, pdb).GetType(ScriptSource.HostType)!;
+            var run = host.GetMethod(ScriptSource.HostMethod, BindingFlags.Public | BindingFlags.Static)!
+                .CreateDelegate<Func<string, int, object?>>();
+
+            value = null;
+            try
+            {
+                value = run("text", 1);
+                Assert.False(expectThrow, "The snippet did not throw.");
+            }
+            catch (InvalidOperationException) when (expectThrow)
+            {
+            }
+
+            var owned = (List<IDisposable>)host.GetField(ScriptSource.OwnedField, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
+            return [.. owned];
+        }
+        finally
+        {
+            context.Unload();
+        }
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static string? Where(Diagnostic d)

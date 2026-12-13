@@ -53,6 +53,15 @@ internal static class CSharpBridge
           + "back as script_error naming the line it was thrown at and, in 'detail', the library "
           + "call that threw and the snippet frames that reached it. Iterate a DBDictionary with "
           + "foreach (DBDictionaryEntry e in dict); dict.Cast<DBDictionaryEntry>() throws once enumerated. "
+          + "TEMPORARY OBJECTS: anything the snippet creates that does not end up in the drawing "
+          + "(a solid used only as a boolean operand or for a measurement, a Clone(), a Region, "
+          + "a Brep and the edges and faces read from it, a Curve3d, the pieces Explode() fills "
+          + "a DBObjectCollection with) must be disposed before the call ends, on every path "
+          + "out, early returns and exceptions included. Wrap each one in Own(...) as it is "
+          + "made, e.g. var tool = Own(new Solid3d()); and it is disposed for you when the call "
+          + "ends unless it went into the drawing meanwhile ('released' in the result counts "
+          + "them). One left undisposed is deleted later on the garbage collector's thread, "
+          + "which has crashed AutoCAD with an access violation and lost the session. "
           + "Return values are converted: primitives and strings pass through, ObjectId and Entity "
           + "become handle strings, Point3d/Vector3d become [x,y,z], collections become arrays, "
           + "anything else becomes its ToString(). Undo: the DRAWING edits made through the "
@@ -192,6 +201,7 @@ internal static class CSharpBridge
         // Collectible so repeated evaluations do not pin assemblies for the session's lifetime.
         var alc = new AssemblyLoadContext(name, isCollectible: true);
         object? result;
+        var released = 0;
         try
         {
             var assembly = alc.LoadFromStream(peStream, pdbStream);
@@ -202,6 +212,10 @@ internal static class CSharpBridge
             // A delegate rather than MethodInfo.Invoke, so the snippet's exception arrives as
             // itself, not wrapped in a TargetInvocationException.
             var snippet = method.CreateDelegate<Func<Document, Database, Transaction, Editor, object?>>();
+
+            var owned = assembly.GetType(ScriptSource.HostType)
+                ?.GetField(ScriptSource.OwnedField, BindingFlags.Public | BindingFlags.Static)
+                ?.GetValue(null) as List<IDisposable>;
 
             Func<AcadContext, object?> invoke = ctx =>
             {
@@ -218,6 +232,12 @@ internal static class CSharpBridge
                     var (message, detail) = ScriptSource.DescribeException(ex, assembly);
                     throw new AcadMcpException("script_error", message, detail);
                 }
+                finally
+                {
+                    // Here, on the main thread and before the transaction ends, whichever way
+                    // the snippet left: the one place its temporaries are safe to delete.
+                    released = Release(owned);
+                }
             };
 
             result = write
@@ -230,7 +250,56 @@ internal static class CSharpBridge
             try { alc.Unload(); } catch (System.Exception) { /* best effort */ }
         }
 
-        return new { value = result, write, compiled = name };
+        return new { value = result, write, compiled = name, released };
+    }
+
+    /// <summary>
+    /// Disposes what the snippet handed to Own(), newest first, so an object read from another
+    /// (a Brep from its solid) goes before the one it came from. Whatever reached the drawing
+    /// is the transaction's to close and is left alone. Returns how many were disposed.
+    /// </summary>
+    private static int Release(List<IDisposable>? owned)
+    {
+        if (owned is null) return 0;
+        var released = 0;
+        for (var i = owned.Count - 1; i >= 0; i--)
+        {
+            try
+            {
+                switch (owned[i])
+                {
+                    case DBObjectCollection set:
+                        // Disposing the collection does not dispose what Explode() and the like
+                        // put in it. Reading a member again is safe: AutoCAD 2027 hands back the
+                        // same wrapper every time (measured, by index and by foreach, for a
+                        // collection the script filled and for one Explode() filled), so a member
+                        // already disposed through its own Own() entry shows here as disposed
+                        // and is not deleted a second time.
+                        foreach (DBObject member in set)
+                            if (IsTemporary(member)) { member.Dispose(); released++; }
+                        if (!set.IsDisposed) set.Dispose();
+                        break;
+                    case DBObject item:
+                        if (IsTemporary(item)) { item.Dispose(); released++; }
+                        break;
+                    case Autodesk.AutoCAD.Runtime.DisposableWrapper wrapper:
+                        if (!wrapper.IsDisposed) { wrapper.Dispose(); released++; }
+                        break;
+                    case { } other:
+                        other.Dispose();
+                        released++;
+                        break;
+                }
+            }
+            catch (System.Exception)
+            {
+                // One object that will not dispose must not keep the rest alive.
+            }
+        }
+        owned.Clear();
+        return released;
+
+        static bool IsTemporary(DBObject item) => !item.IsDisposed && item.ObjectId.IsNull;
     }
 
     /// <summary>

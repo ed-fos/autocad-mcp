@@ -29,6 +29,7 @@ internal static class ToolRegistry
         Module("PlotTools", () => PlotTools.Register());
         Module("EscapeTools", () => EscapeTools.Register());
         Module("SolidTools", () => SolidTools.Register());
+        Module("MaterialTools", () => MaterialTools.Register());
         Module("CSharpBridge", () => CSharpBridge.Register());
         Module("WorkflowTools", () => WorkflowTools.Register());
         Module("DraftingTools", () => DraftingTools.Register());

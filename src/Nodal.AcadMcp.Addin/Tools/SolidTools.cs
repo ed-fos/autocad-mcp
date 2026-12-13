@@ -522,6 +522,153 @@ internal static class SolidTools
                 };
             }));
 
+        Router.Register("check_interference",
+            "Find 3D solids that occupy the same space. Parts of a modelled object should touch, "
+            + "not run through each other: an overlap is a part modelled too long, or a boolean "
+            + "that was skipped, and it shows as wrong lines in every view projected from the "
+            + "model. Args: handles [..] (two or more 3D solids; omit to test every solid in "
+            + "'space', default model), tolerance (smallest overlap volume to report; default a "
+            + "millionth of the smaller solid of each pair, so faces that only touch are not "
+            + "reported). Up to 80 solids a call, listed or found: test one assembly or one "
+            + "region at a time. Solids are compared only with others in the same space or "
+            + "block; 'notCompared' counts the pairs left out for that reason. Returns { clean, "
+            + "solids, pairsTested, overlaps: [{ a, b, volume, shareOfSmaller, extents }] } with "
+            + "the largest overlap first; a pair that interferes but could not be measured has "
+            + "a null volume and a 'note'. Read-only: the common volume is measured on copies, "
+            + "which are discarded.",
+            mutating: false,
+            args => Acad.Read<object?>(ctx =>
+            {
+                const int MaxSolids = 80;
+                var solids = new List<Solid3d>();
+
+                if (args.TryGetProperty("handles", out var given) && given.ValueKind != System.Text.Json.JsonValueKind.Null)
+                {
+                    var handles = Args.StrArray(args, "handles");
+                    if (handles.Length < 2)
+                        throw new AcadMcpException("bad_argument", $"'handles' needs at least two 3D solids; got {handles.Length}.");
+                    // Every pair is a solid-modeller test on AutoCAD's main thread, which stays
+                    // frozen until the last one: the limit holds however the solids were chosen.
+                    if (handles.Length > MaxSolids)
+                        throw new AcadMcpException("too_many",
+                            $"{handles.Length} solids to test; this tool compares up to {MaxSolids} at a time.",
+                            "Test one assembly or one region of the model at a time.");
+                    var seen = new HashSet<ObjectId>();
+                    foreach (var handle in handles)
+                    {
+                        var solid = RequireSolid(ctx, handle, OpenMode.ForRead);
+                        if (!seen.Add(solid.ObjectId))
+                            throw new AcadMcpException("bad_argument", $"Handle '{handle}' appears more than once in 'handles'.");
+                        solids.Add(solid);
+                    }
+                }
+                else
+                {
+                    foreach (var space in QuerySpaces(ctx, Args.StrOpt(args, "space", "model")!))
+                    {
+                        var btr = (BlockTableRecord)ctx.Tr.GetObject(space.Id, OpenMode.ForRead);
+                        foreach (ObjectId id in btr)
+                        {
+                            var cls = id.ObjectClass;
+                            if (cls is null || !string.Equals(cls.DxfName, "3DSOLID", StringComparison.OrdinalIgnoreCase)) continue;
+                            if (ctx.Tr.GetObject(id, OpenMode.ForRead) is Solid3d solid && !IsNullBody(solid)) solids.Add(solid);
+                        }
+                    }
+                    if (solids.Count > MaxSolids)
+                        throw new AcadMcpException("too_many",
+                            $"{solids.Count} solids to test; this tool compares up to {MaxSolids} at a time.",
+                            $"Pass the 'handles' of the parts that might collide, up to {MaxSolids} a call.");
+                }
+
+                var tolerance = args.TryGetProperty("tolerance", out _) ? Args.Dbl(args, "tolerance") : (double?)null;
+                if (tolerance is < 0) throw new AcadMcpException("bad_argument", "'tolerance' cannot be negative.");
+
+                var boxes = solids.Select(s => { try { return (Extents3d?)s.GeometricExtents; } catch { return null; } }).ToList();
+                var volumes = solids.Select(s => VolumeOf(s) ?? 0).ToList();
+                var overlaps = new List<(double Volume, object Row)>();
+                var tested = 0;
+                var apart = 0;
+
+                for (var i = 0; i < solids.Count; i++)
+                    for (var j = i + 1; j < solids.Count; j++)
+                    {
+                        // Two spaces, or two block definitions, each have their own coordinates:
+                        // solids in different ones cannot collide, whatever their numbers say.
+                        if (solids[i].OwnerId != solids[j].OwnerId) { apart++; continue; }
+                        if (boxes[i] is not { } a || boxes[j] is not { } b) continue;
+                        if (a.MinPoint.X > b.MaxPoint.X || b.MinPoint.X > a.MaxPoint.X
+                            || a.MinPoint.Y > b.MaxPoint.Y || b.MinPoint.Y > a.MaxPoint.Y
+                            || a.MinPoint.Z > b.MaxPoint.Z || b.MinPoint.Z > a.MaxPoint.Z) continue;
+                        tested++;
+
+                        if (!solids[i].CheckInterference(solids[j])) continue;
+
+                        // The common volume, measured on copies. Both copies are disposed here,
+                        // whatever happens: neither ever enters the drawing.
+                        Solid3d? first = null, second = null;
+                        try
+                        {
+                            first = (Solid3d)solids[i].Clone();
+                            second = (Solid3d)solids[j].Clone();
+                            first.BooleanOperation(BooleanOperationType.BoolIntersect, second);
+                            if (IsNullBody(first)) continue;
+
+                            // An overlap that cannot be measured is still an overlap: it is
+                            // reported without a volume, not dropped as if it were zero.
+                            if (VolumeOf(first) is not { } volume)
+                            {
+                                overlaps.Add((double.MaxValue, new
+                                {
+                                    a = solids[i].Handle.ToString(),
+                                    b = solids[j].Handle.ToString(),
+                                    volume = (double?)null,
+                                    shareOfSmaller = (double?)null,
+                                    extents = ExtentsOf(first),
+                                    note = "These two interfere, but their common volume could not be measured.",
+                                }));
+                                continue;
+                            }
+                            var smaller = Math.Min(volumes[i], volumes[j]);
+                            if (volume <= (tolerance ?? smaller * 1e-6)) continue;
+
+                            overlaps.Add((volume, new
+                            {
+                                a = solids[i].Handle.ToString(),
+                                b = solids[j].Handle.ToString(),
+                                volume,
+                                shareOfSmaller = smaller > 0 ? Math.Round(volume / smaller, 6) : (double?)null,
+                                extents = ExtentsOf(first),
+                            }));
+                        }
+                        catch (Autodesk.AutoCAD.Runtime.Exception)
+                        {
+                            overlaps.Add((double.MaxValue, new
+                            {
+                                a = solids[i].Handle.ToString(),
+                                b = solids[j].Handle.ToString(),
+                                volume = (double?)null,
+                                shareOfSmaller = (double?)null,
+                                extents = (object?)null,
+                                note = "These two interfere, but their common volume could not be built.",
+                            }));
+                        }
+                        finally
+                        {
+                            first?.Dispose();
+                            second?.Dispose();
+                        }
+                    }
+
+                return new
+                {
+                    clean = overlaps.Count == 0,
+                    solids = solids.Count,
+                    pairsTested = tested,
+                    notCompared = apart > 0 ? apart : (int?)null,
+                    overlaps = overlaps.OrderByDescending(o => o.Volume).Select(o => o.Row).ToList(),
+                };
+            }));
+
         Router.Register("get_solid_properties",
             "Full mass properties of one 3D solid, by 'handle': volume, centroid, surface area, "
             + "bounding box, moments and products of inertia, principal axes and moments, and radii "
