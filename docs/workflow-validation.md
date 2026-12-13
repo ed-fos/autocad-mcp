@@ -1,5 +1,21 @@
 # Workflow validation status
 
+## 0.3.3, block authoring, Civil 3D and dialogs, AutoCAD 2027, ACA 2027 and Civil 3D 2027, 2026-12-12 to 2026-12-15
+
+Each product was started on its own in a disposable instance, with no other AutoCAD open, with 15-second timeouts. These checks ran on the deployed bundle of a build with the release's tools, before the installer was added and before the `cancel_command` and `run_lisp` dialog hints were changed to name `dismiss_dialog`:
+
+- Vanilla AutoCAD 2027. 185 tools and no load failures; `acad_status` reports `productKind: autocad`. `create_block` refused a multileader whose content is the block being defined and a dimension that uses it as an arrowhead, and built a block from the same multileader under another name. `create_wipeout` refused a circle tilted out of the XY plane and masked a flat one. With the Properties palette open, `STYLE` typed through `send_command` made the next call answer `blocked_by_dialog` within about a second, naming Text Style and quoting its labels and buttons; `dismiss_dialog` cancelled it and the next call ran. A `run_lisp` expression that opened the dialog answered `blocked_by_dialog` at its timeout, and one that queued it for after it returned answered with `commandState: dialog`. A .NET Open File dialog (the Windows common item dialog) was reported as waiting, not working, and cancelled. The zip's own server answered `ping` and listed 185 tools.
+- ACA 2027 (Aec Model template). 185 tools, `productKind: architecture`. `create_elevation` of a solid; `refresh_section` through the model-space line, and through a copy of the line and its result inside a block definition. With the Styles Browser open, the Generate Section/Elevation dialog of `2DSECTIONRESULTUPDATE`, the dialog behind [#3](https://github.com/ed-fos/autocad-mcp/issues/3), was reported and cancelled.
+- Civil 3D 2027 (Imperial NCS template). 185 tools, `productKind: civil3d`. `create_tin_surface` with the drawing's default style, `get_surface_elevations` (an interpolated point and a point outside reported as such), `civil_status`, and `vehicle_tracking_status` with Vehicle Tracking loaded.
+
+On release-candidate builds, in the same kind of instance: the three `aca-mvblock` examples built in ACA with `Own(...)` releasing every temporary object, a script that failed part way released what it had made, and AutoCAD stayed up through forced garbage collection; block, material and interference tools ran in vanilla AutoCAD and ACA, and the alignment, profile and point tools in Civil 3D.
+
+The installer in the release zip, run on a sandbox profile (APPDATA, LOCALAPPDATA and USERPROFILE redirected to a folder whose name has a space) from the zip extracted to a folder whose name has a space and an ampersand, every file marked as downloaded: a fresh install left no installed file marked; a reinstall replaced both folders whole; a file held open in the server folder, during an install and during an uninstall, stopped it with every file of the earlier install in place; AutoCAD (a stand-in process) or the installed server running stopped it before anything was copied; `Install.cmd` and `install.ps1` run outside the extracted zip each gave the extract advice; a destination that was not an earlier install was left alone; install, reinstall and uninstall worked in ConstrainedLanguage mode; of twelve pairs of runs started together, one of each pair ran and the other was told to wait; a lock left by a closed window was taken over. With a stand-in for npm's `claude.cmd`, it registered the server, recognised its own entry on the next run, left an entry that runs another copy alone unless told yes, and did not hand a path with `&` to the batch file.
+
+The release zip itself, installed with its `install.ps1` into the plug-in folder (the server into a folder other than the usual one), then loaded in vanilla AutoCAD, ACA and Civil 3D, each started on its own and allowed with Load Once: `productKind` `autocad`, `architecture` and `civil3d`, 185 tools and no load failures in each, and the zip's server listed 185 tools. Civil 3D reported Vehicle Tracking loaded with 122 commands and built and sampled a TIN surface; ACA created a mass element; vanilla AutoCAD drew a line, `check_drafting` passed it, and an ACA tool answered `aca_unavailable`.
+
+Not tested: listing Vehicle Tracking objects in a drawing that has some, and a dialog that shows progress. 409 unit tests pass.
+
 ## 0.3.2, status window and ribbon, AutoCAD 2027 and ACA 2027, 2026-11-03
 
 In a disposable vanilla AutoCAD 2027 and a disposable ACA 2027, each started on its own from the release zip's bundle and server:
@@ -43,10 +59,10 @@ Native scratch tests passed long and malformed LISP handling, subsequent-call re
 
 Native testing exposed two issues that were corrected: the command-context wrapper itself made a busy check reject checkpoints, and eagerly regenerating a new MV reference threw `eNotApplicable`. A separate synthetic project test confirmed `ProjectFile.CopyFrom` plus `AddConstruct(..., Copy)` works; `Project.CopyFile` did not copy that fixture.
 
-## Still required before release
+## Still open from the development validation of 2026-09-26
 
 The complete native suite has **not** passed on the final revision. The test host produced an error report during shutdown, and later desktop automation could not activate its window. The shutdown cause has not been established. No crash data was uploaded and no existing project drawing was used as a fixture.
 
 Run `tests/integration/workflow_regression.py` in a fresh, accessible ACA session, including its optional project fixture. In particular, verify the corrected checkpoint/save/readback path, PNG export and view restoration, MV replacement with nonuniform scale, and the complete typed project-copy operation. Inspect the exported PNG. Reopen the saved drawing and verify operation receipts before repeating an interrupted mutation. Test cancellation and a clean session shutdown as well.
 
-Do not present these changes as a confirmed fix for a particular AutoCAD crash. Keep release/deployment separate from this development validation until the remaining native checks pass.
+Do not present these changes as a confirmed fix for a particular AutoCAD crash. The releases above were checked natively as their sections say. No section records the full Python suite passing.
