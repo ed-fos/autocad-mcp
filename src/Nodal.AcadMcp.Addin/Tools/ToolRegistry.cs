@@ -48,6 +48,16 @@ internal static class ToolRegistry
         Module("AcaFabricationTools", () => AcaFabricationTools.Register());
         Module("AcaProjectTools", () => AcaProjectTools.Register());
 
+        // --- Civil 3D -------------------------------------------------------
+        // Self-gating like the Architecture modules: registered everywhere, and
+        // answering "civil_unavailable" outside Civil 3D.
+        Module("CivilTools", () => CivilTools.Register());
+
+        // --- Vehicle Tracking -----------------------------------------------
+        // Names no Vehicle Tracking type, so it works, and reports "not loaded",
+        // in a session without the add-on.
+        Module("VehicleTrackingTools", () => VehicleTrackingTools.Register());
+
         // run_lisp: the [LispFunction] callback implementation. Application.Invoke cannot
         // reach AutoLISP at all — it only dispatches to ObjectARX functions registered via
         // acedDefun.

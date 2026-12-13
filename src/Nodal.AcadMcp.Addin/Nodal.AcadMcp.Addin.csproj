@@ -51,6 +51,18 @@
     <DefineConstants>$(DefineConstants);ACA</DefineConstants>
   </PropertyGroup>
 
+  <!-- Civil 3D: the same arrangement. Its entity classes derive from the AEC base classes,
+       so it needs AecBaseMgd as well, which the block above references. -->
+  <ItemGroup Condition="Exists('$(AcadCivilDir)\AeccDbMgd.dll') And Exists('$(AcadAcaDir)\AecBaseMgd.dll')">
+    <Reference Include="AeccDbMgd">
+      <HintPath>$(AcadCivilDir)\AeccDbMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(AcadCivilDir)\AeccDbMgd.dll') And Exists('$(AcadAcaDir)\AecBaseMgd.dll')">
+    <DefineConstants>$(DefineConstants);CIVIL</DefineConstants>
+  </PropertyGroup>
+
   <!-- Roslyn for run_csharp. Deliberately AutoCAD's OWN copies (4.10.0.0), not NuGet:
        AutoCAD already loads these into the process, so referencing a different version
        would be a guaranteed assembly conflict. Private=false keeps ours out of the bundle. -->

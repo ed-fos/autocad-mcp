@@ -10,8 +10,10 @@ internal static class SessionTools
     internal static void Register()
     {
         Router.Register("acad_status",
-            "Version, profile, ACA availability, any part of the add-in that failed to load "
-          + "(loadFailures), and the active drawing's state.",
+            "Version, which product this is (productKind: autocad, architecture, civil3d, ...; "
+          + "the PRODUCT variable says AutoCAD in all of them), whether the AutoCAD Architecture "
+          + "and Civil 3D tools can run here, whether Vehicle Tracking is loaded, any part of "
+          + "the add-in that failed to load (loadFailures), and the active drawing's state.",
             mutating: false,
             _ => MainThread.InvokeAsync<object?>(() =>
             {
@@ -22,9 +24,13 @@ internal static class SessionTools
                 {
                     acadVersion = SysVar("ACADVER"),
                     product = SysVar("PRODUCT"),
+                    productName = ProductSupport.Product.Name,
+                    productKind = ProductSupport.Product.Kind,
                     loginName = SysVar("LOGINNAME"),
                     processId = Environment.ProcessId,
                     acaAvailable = AcaSupport.IsAvailable,
+                    civilAvailable = ProductSupport.CivilAvailable,
+                    vehicleTrackingLoaded = ProductSupport.VehicleTrackingModules().Count > 0,
                     bridgePort = HttpBridge.Port,
                     toolCount = Router.List().Count,
                     loadFailures = AcadMcpApp.LoadFailures,

@@ -22,6 +22,7 @@
     <AcadNetPackageVersion Condition="'$(AcadVersion)' == '2027'">26.0.0</AcadNetPackageVersion>
     <AcadInstallDir Condition="'$(AcadInstallDir)' == ''">C:\Program Files\Autodesk\AutoCAD $(AcadVersion)</AcadInstallDir>
     <AcadAcaDir>$(AcadInstallDir)\ACA</AcadAcaDir>
+    <AcadCivilDir>$(AcadInstallDir)\C3D</AcadCivilDir>
   </PropertyGroup>
 
   <!-- Fail loudly rather than silently resolving the wrong AutoCAD.NET package: an unmapped
