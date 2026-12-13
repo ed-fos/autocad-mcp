@@ -10,8 +10,8 @@ public readonly record struct PdfRenderPlan(double X, double Y, double Width, do
 public sealed record PdfRenderResult(int PageCount, double PageWidthDips, double PageHeightDips, int PixelWidth, int PixelHeight);
 
 /// <summary>
-/// Rasterises one PDF page with Windows' own PDF renderer (Windows.Data.Pdf) — the same engine
-/// the drawing session drove from PowerShell — without a Windows SDK projection or any package.
+/// Rasterises one PDF page with Windows' own PDF renderer (Windows.Data.Pdf) - the same engine
+/// the drawing session drove from PowerShell - without a Windows SDK projection or any package.
 ///
 /// The WinRT objects are reached through their raw ABI: activation factories from combase, file
 /// streams from shcore's CreateRandomAccessStreamOnFile, and each method called through its vtable

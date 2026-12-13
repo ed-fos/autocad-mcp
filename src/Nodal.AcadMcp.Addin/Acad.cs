@@ -35,7 +35,7 @@ internal static class Acad
                 throw new AcadMcpException("read_only", $"Drawing '{doc.Name}' is open read-only.");
 
             // We run from Application.Idle (application context), so a write needs an explicit
-            // document lock — AutoCAD only locks implicitly inside command context.
+            // document lock - AutoCAD only locks implicitly inside command context.
             DocumentLock? docLock = write ? doc.LockDocument() : null;
             try
             {

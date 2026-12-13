@@ -15,7 +15,7 @@ namespace Nodal.AcadMcp.Addin.Tools;
 /// The recipe is the one the drawing session proved: BACKGROUNDPLOT forced to 0 for the call (a
 /// background plot returns before the file exists), each layout made current before its PlotInfo
 /// is built (a PlotInfo for a non-current layout fails with eLayoutNotCurrent), and a combined set
-/// plotted with one PublishEngine — BeginDocument once, BeginPage(isLast) per sheet. The previous
+/// plotted with one PublishEngine - BeginDocument once, BeginPage(isLast) per sheet. The previous
 /// layout and BACKGROUNDPLOT are restored even when a plot fails.
 ///
 /// Previews plot to a temporary PDF and rasterise it with Windows' PDF renderer (PdfRaster), so the
@@ -185,12 +185,12 @@ internal static class PlotTools
     private static void RegisterPlotPreview()
     {
         Router.Register("plot_preview",
-            "Plot a layout, or a window of it, and return a PNG — with plot styles and lineweights, unlike "
+            "Plot a layout, or a window of it, and return a PNG - with plot styles and lineweights, unlike "
           + "export_drawing_preview. The best visual check of a sheet: it shows collisions, runaway leaders "
           + "and wrong rotations exactly as they will print. Without a window it plots the layout through its "
           + "own page setup (switched to a PDF device if it has none), so the image is the sheet as it will "
           + "plot; with a window it plots that area (the layout's own coordinates: model units for Model, "
-          + "paper units for a sheet) at the given scale — default 1:1 on a sheet, fit for Model. Args: "
+          + "paper units for a sheet) at the given scale - default 1:1 on a sheet, fit for Model. Args: "
           + "layout (default current); window [minX, minY, maxX, maxY]; scale (window plots only); crop "
           + "[minX, minY, maxX, maxY] as fractions 0..1 of the plotted area, origin bottom-left; width and/or "
           + "height in pixels (the image keeps its aspect and fits inside both; default width 1600, at most "
@@ -424,7 +424,7 @@ internal static class PlotTools
     // ------------------------------------------------------------ plot engine
 
     /// <summary>
-    /// Runs plots with BACKGROUNDPLOT at 0 and puts it, and the current layout, back afterwards — even
+    /// Runs plots with BACKGROUNDPLOT at 0 and puts it, and the current layout, back afterwards - even
     /// when a plot throws.
     /// </summary>
     private static void ForegroundPlot(AcadContext ctx, Action plot)

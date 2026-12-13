@@ -85,7 +85,7 @@ internal static class AcaSectionTools
     {
         Reg("create_elevation",
             "Create an AEC building ELEVATION line and (by default) generate its 2D elevation, as one "
-            + "undoable step. ALL POINTS ARE WCS — the current UCS is ignored and pinned to World "
+            + "undoable step. ALL POINTS ARE WCS - the current UCS is ignored and pinned to World "
             + "while ACA works, so the line always lies in the world XY plane. Give start [x,y] and "
             + "end [x,y] (or points: an array of 2+ [x,y] for a jogged line; Z is flattened to the "
             + "first point's Z). The line looks to the LEFT of its travel direction, so draw it with "
@@ -98,7 +98,7 @@ internal static class AcaSectionTools
             + "(includeSpaces) and other section/elevation objects; excludeLayers narrows that. "
             + "placeAt [x,y] moves the 2D result so its lower-left corner lands there (WCS); label "
             + "adds centred text under it (labelHeight, default TEXTSIZE x DIMSCALE; labelLayer, "
-            + "must exist) — placeAt/label/labelHeight/labelLayer apply only when generate is true. "
+            + "must exist) - placeAt/label/labelHeight/labelLayer apply only when generate is true. "
             + "Returns the line (with the side it looks to, per segment for jogged lines), the "
             + "AEC_2D_SECTION handle, its extents and the UCS state that was pinned.",
             mutating: true, CreateElevation);
@@ -107,8 +107,8 @@ internal static class AcaSectionTools
             "Create an AEC building SECTION line and (by default) generate its 2D section, as one "
             + "undoable step. Same arguments and WCS guarantees as create_elevation: start/end or "
             + "points (WCS, flattened to one plane), reverse, depth, height, lowerExtension, name, "
-            + "generate, include, includeSpaces, excludeLayers, space, and — only when generate is "
-            + "true — placeAt, label, labelHeight, labelLayer. The section cuts along the line and "
+            + "generate, include, includeSpaces, excludeLayers, space, and - only when generate is "
+            + "true - placeAt, label, labelHeight, labelLayer. The section cuts along the line and "
             + "looks to the LEFT of its travel direction.",
             mutating: true, CreateSection);
 
@@ -404,7 +404,7 @@ internal static class AcaSectionTools
                     "ACA produced no 2D result for this line.",
                     $"Nothing in the selection ({selection.Count} objects) fell inside the clip volume? "
                     + $"depth={line.LengthA}, height={(hasHeight ? height.ToString() : "model extents")}. "
-                    + "Check the line looks toward the objects (left of its travel) — try reverse:true.");
+                    + "Check the line looks toward the objects (left of its travel) - try reverse:true.");
 
             var section = (AecSection2d)tr.GetObject(resultId, OpenMode.ForWrite);
             var ext = section.GeometricExtents;

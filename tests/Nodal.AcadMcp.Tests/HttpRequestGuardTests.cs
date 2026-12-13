@@ -5,7 +5,7 @@ namespace Nodal.AcadMcp.Tests;
 
 /// <summary>
 /// The bridge dispatches run_csharp and run_lisp, which are unsandboxed code execution. These
-/// tests are the regression net for the checks that stand in front of that — in particular the
+/// tests are the regression net for the checks that stand in front of that - in particular the
 /// browser-reachability class of attack (CSRF and DNS rebinding against a loopback port), which
 /// is what makes an otherwise-private developer tool dangerous to publish.
 /// </summary>
@@ -302,7 +302,7 @@ public class HttpRequestGuardTests
     public void A_duplicated_host_header_cannot_hide_the_attacker_value()
     {
         // Request smuggling shape: a second Host appended after a benign one. Last value wins,
-        // so the attacker's value is what gets checked — and rejected.
+        // so the attacker's value is what gets checked - and rejected.
         var head = $"POST / HTTP/1.1\r\nHost: 127.0.0.1:{Port}\r\nHost: evil.example\r\n\r\n";
 
         Assert.True(HttpRequestGuard.TryParseHead(head, out var method, out _, out var headers));

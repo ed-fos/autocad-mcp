@@ -47,7 +47,7 @@ namespace Nodal.AcadMcp.Addin.Tools;
 /// name Aec types are separate [MethodImpl(NoInlining)] methods whose signatures are
 /// (JsonElement) -> Task&lt;object?&gt;, so the JIT never resolves an Aec type on a vanilla box.
 ///
-/// HOW A SPACE GETS ITS GEOMETRY (the part the brief flagged as risky) — confirmed from the
+/// HOW A SPACE GETS ITS GEOMETRY (the part the brief flagged as risky) - confirmed from the
 /// declared API surface of AecArchMgd/AecBaseMgd:
 ///   * Autodesk.Aec.Arch.DatabaseServices.Space : CellLayoutTool : LayoutTool : Geo :
 ///     Autodesk.Aec.DatabaseServices.Entity : Autodesk.AutoCAD.DatabaseServices.Curve.
@@ -59,7 +59,7 @@ namespace Nodal.AcadMcp.Addin.Tools;
 ///   * Autodesk.Aec.Geometry.Ring has '.ctor()' and (via CompoundCurve2d)
 ///     'Void AddSegment(Segment2d, Boolean)'; Segment2d has '.ctor(Point2d, Point2d)' and
 ///     '.ctor(Curve2d)', so straight AND arc edges are both expressible.
-///   * A valid style comes from 'DictionarySpaceStyle(Database)' — 'GetAt(String)',
+///   * A valid style comes from 'DictionarySpaceStyle(Database)' - 'GetAt(String)',
 ///     'Has(String, Transaction)', 'Records', and the static 'GetStandardStyle(Database)'.
 ///   * Aec Entity declares 'Void SetToStandard(Database db)' and a settable 'ObjectId StyleId',
 ///     which is the ACA half of the creation sequence on top of the standard AutoCAD
@@ -69,7 +69,7 @@ namespace Nodal.AcadMcp.Addin.Tools;
 /// Location + XDir*x + YDir*y, all of which are confirmed members.
 ///
 /// DELIBERATE OMISSIONS (API present but not offered, or absent):
-///   * 'Space.Length' and 'Space.Width' are GET-ONLY — there is no setter and no Set* method, so
+///   * 'Space.Length' and 'Space.Width' are GET-ONLY - there is no setter and no Set* method, so
 ///     set_space_properties cannot size a space; change its boundary instead.
 ///   * 'Aec Entity.GetBaseProfile(Matrix3d&amp; toWcs)' and 'Space.GetCutProfile' are not used: the
 ///     declared ByRef signature does not distinguish 'out' from 'ref', so calling them
@@ -79,7 +79,7 @@ namespace Nodal.AcadMcp.Addin.Tools;
 ///     public 'Polyline' classes (DatabaseServices.Polyline and a GraphicsInterface one) and the
 ///     the declared API surface strips namespaces, so the parameter type is ambiguous. Polylines are decomposed with
 ///     GetSegmentType / GetLineSegment2dAt / GetArcSegment2dAt instead, which is unambiguous.
-///   * 'SubSetDatabaseDefaults(Database)' IS public — but only on ImpObject and on
+///   * 'SubSetDatabaseDefaults(Database)' IS public - but only on ImpObject and on
 ///     Autodesk.Aec.DatabaseServices.DBObject (the branch DictionaryRecord/styles live on). It is
 ///     NOT on the branch a Space lives on (Space -> CellLayoutTool -> LayoutTool -> Geo ->
 ///     Aec Entity -> acdb Curve -> acdb Entity), so this creation sequence cannot call it.
@@ -110,11 +110,11 @@ internal static class AcaSpaceTools
         Reg("create_space",
             "Create an AEC Space from a boundary, as one undoable step. Give EITHER points (an array "
             + "of [x,y] or [x,y,z], 3 or more, outer boundary) OR polylineHandle (a closed LWPOLYLINE "
-            + "— arcs/bulges are preserved — or a CIRCLE). Optional holes: an array of point arrays, "
+            + "- arcs/bulges are preserved - or a CIRCLE). Optional holes: an array of point arrays, "
             + "each becoming a void ring. Optional: style (SpaceStyle name; defaults to the drawing's "
             + "standard style), name, description, layer, elevation, location ([x,y,z] ECS origin), "
             + "ceilingHeight, floorThickness, ceilingThickness, overallHeight, spaceAboveCeiling, "
-            + "spaceBelowFloor, geometryType (TwoD|Extrusion, default Extrusion — FreeForm needs a "
+            + "spaceBelowFloor, geometryType (TwoD|Extrusion, default Extrusion - FreeForm needs a "
             + "modeller body and is refused at creation), "
             + "justification (TopOfFloor|BottomOfFloor|SpaceBelowFloor), space (model|current), and "
             + "dryRun (validate the boundary and report its area/perimeter without writing anything).",
@@ -145,7 +145,7 @@ internal static class AcaSpaceTools
             + "perimeters per SpaceProfileType, volumes, heights, centroid, boundary/opening handles "
             + "and every attached property set with live values. Args: scope (model|current|all, "
             + "default model), deepScan, includePropertySets (default true), includeAllProfiles "
-            + "(default false — base/net/usable/gross only), includeSurfaces (default false), "
+            + "(default false - base/net/usable/gross only), includeSurfaces (default false), "
             + "nameFilter (case-insensitive substring on Name), styleFilter (exact style name), "
             + "limit (default 500), offset.",
             mutating: false, ListSpacesDetailed);
@@ -190,7 +190,7 @@ internal static class AcaSpaceTools
         && a.TryGetProperty(name, out var v)
         && v.ValueKind != JsonValueKind.Null;
 
-    /// <summary>Sort by a typed key, then project — anonymous types cannot be ordered by a lambda key.</summary>
+    /// <summary>Sort by a typed key, then project - anonymous types cannot be ordered by a lambda key.</summary>
     private static object Page(List<(string Key, object Data)> rows, int offset, int limit)
     {
         var ordered = rows.OrderBy(r => r.Key, StringComparer.OrdinalIgnoreCase)
@@ -486,7 +486,7 @@ internal static class AcaSpaceTools
     /// <summary>
     /// A closed LWPOLYLINE -> a Ring, preserving arcs. Decomposed segment by segment via
     /// GetSegmentType / GetLineSegment2dAt / GetArcSegment2dAt, which return
-    /// Autodesk.AutoCAD.Geometry.LineSegment2d and CircularArc2d — both Curve2d, which is exactly
+    /// Autodesk.AutoCAD.Geometry.LineSegment2d and CircularArc2d - both Curve2d, which is exactly
     /// what Aec's Segment2d(Curve2d) constructor takes.
     /// </summary>
     private static AecRing RingFromPolyline(Polyline pl)
@@ -578,7 +578,7 @@ internal static class AcaSpaceTools
 
     /// <summary>
     /// A profile point lives in the Space's ECS. Geo publishes Location, XDir and YDir, so the world
-    /// point is Location + XDir*x + YDir*y — no ByRef matrix accessor needed.
+    /// point is Location + XDir*x + YDir*y - no ByRef matrix accessor needed.
     /// </summary>
     private static double[]? EcsToWcs(AecSpace s, Point2d p)
     {
@@ -730,7 +730,7 @@ internal static class AcaSpaceTools
     /// <summary>
     /// Built on demand rather than held in a static field: a static field of an Aec enum type would
     /// give this class a type initialiser that names an Aec type, and the CLR is free to run that on
-    /// type load — which is exactly the thing the ACA gate exists to prevent.
+    /// type load - which is exactly the thing the ACA gate exists to prevent.
     /// </summary>
     private static AecSpaceProfileType[] ProfileSet(bool all) => all
         ? new[]
@@ -986,7 +986,7 @@ internal static class AcaSpaceTools
                     localizedName = TryS(() => style.LocalizedName),
                     alternateName = TryS(() => style.AlternateName),
                     // Description is NOT declared on SpaceStyle or on DictionaryRecord. It is
-                    // inherited from Autodesk.Aec.DatabaseServices.DBObject — ACA's own DBObject
+                    // inherited from Autodesk.Aec.DatabaseServices.DBObject - ACA's own DBObject
                     // subclass, which DictionaryRecord (and Anchor, TextNote, ReferenceDocument)
                     // derive from, and which adds Description / DisplayName / Overrides /
                     // SetToStandard on top of acdbmgd's DBObject. Do not "fix" this away: the
@@ -1089,7 +1089,7 @@ internal static class AcaSpaceTools
             }
             else if (boundaryObj is Circle circle)
             {
-                // Profile.CreateCircle builds the ring itself — no vertex decomposition needed.
+                // Profile.CreateCircle builds the ring itself - no vertex decomposition needed.
                 var centre = circle.Center;
                 var made = AecProfile.CreateCircle(circle.Radius, new Vector2d(centre.X, centre.Y));
                 if (made is null)
@@ -1168,7 +1168,7 @@ internal static class AcaSpaceTools
         // A FreeForm space is driven by a modeller Body (Space.SetBody(Body, SpaceProfileType) and
         // the SurfacesFreeForm collection), NOT by the 2D BaseProfile this tool builds. Declaring a
         // brand-new space FreeForm with nothing but a boundary profile behind it would append an
-        // AEC object whose geometry type has no geometry — precisely the invalid-object case that
+        // AEC object whose geometry type has no geometry - precisely the invalid-object case that
         // must never reach a drawing. Refuse at creation; converting an existing, valid space is a
         // supported ACA operation and stays available through set_space_properties.
         if (geometryType == AecSpaceGeometryType.FreeForm)
@@ -1204,7 +1204,7 @@ internal static class AcaSpaceTools
         // ---- create -----------------------------------------------------------------------------
         // Only the two calls that TAKE a Database happen before the append: SetDatabaseDefaults
         // (AutoCAD) and ACA's SetToStandard, which is what gives the fresh object a valid style and
-        // display defaults — so the object is never appended style-less. Everything else (layer by
+        // display defaults - so the object is never appended style-less. Everything else (layer by
         // name, ECS placement, the profile) needs the object to be database-resident, so it comes
         // after AppendEntity/AddNewlyCreatedDBObject.
         var space = new AecSpace();
@@ -1266,7 +1266,7 @@ internal static class AcaSpaceTools
         {
             throw new AcadMcpException("create_failed",
                 "Could not apply the boundary profile to the new space.",
-                ex.Message + " — nothing was committed to the drawing.");
+                ex.Message + " - nothing was committed to the drawing.");
         }
 
         var layer = Args.StrOpt(a, "layer");
@@ -1329,7 +1329,7 @@ internal static class AcaSpaceTools
             reportedPerimeter = TryD(() => space.Perimeter),
             reportedVolume = TryD(() => space.BaseVolume),
             // Read back straight after writing so the caller can confirm in one round trip that the
-            // space landed where the boundary was drawn — profileArea vs reportedArea, and
+            // space landed where the boundary was drawn - profileArea vs reportedArea, and
             // reportedCentroid against the expected centre of the input boundary.
             reportedLocation = TryPt(() => space.Location),
             reportedCentroid = TryPt(() => space.CentroidWCS(false)),
@@ -1396,7 +1396,7 @@ internal static class AcaSpaceTools
             }
             catch (System.Exception ex)
             {
-                warnings.Add($"name not applied: {ex.Message} — the style may drive names from a name list.");
+                warnings.Add($"name not applied: {ex.Message} - the style may drive names from a name list.");
             }
         }
 

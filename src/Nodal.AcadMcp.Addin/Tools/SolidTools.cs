@@ -452,7 +452,7 @@ internal static class SolidTools
 
         Router.Register("slice_solid",
             "Slice a 3D solid with an infinite plane. Args: handle; origin [x,y,z] (a point on the "
-            + "plane; 'point' is accepted too); normal [x,y,z] (the plane normal — the half the normal "
+            + "plane; 'point' is accepted too); normal [x,y,z] (the plane normal - the half the normal "
             + "points at is the half that is KEPT); optional keepBoth (bool, default false) which "
             + "appends the discarded half as a second solid with the original's properties.",
             mutating: true,
@@ -694,7 +694,7 @@ internal static class SolidTools
                         // principalAxes omitted: Solid3dMassProperties.PrincipalAxes is present in
                         // the declared metadata of both the NuGet reference assembly and the
                         // shipped runtime DLL, yet Roslyn rejects it here. Not worth chasing for a
-                        // diagnostic field — the other six mass properties are unaffected.
+                        // diagnostic field - the other six mass properties are unaffected.
                         radiiOfGyration = Xyz(mp.RadiiOfGyration),
                         extents = new
                         {
@@ -899,7 +899,7 @@ internal static class SolidTools
             throw new AcadMcpException("bad_argument",
                 "Give the profile as 'handle' (one closed curve or REGION) or 'handles' (several curves).");
 
-        // A single REGION handle is used directly — it is already the thing Extrude/Revolve wants.
+        // A single REGION handle is used directly - it is already the thing Extrude/Revolve wants.
         if (handles.Count == 1)
         {
             var onlyId = Acad.ToObjectId(ctx.Db, handles[0]);
@@ -929,7 +929,7 @@ internal static class SolidTools
             sources.Add(curve.ObjectId);
         }
 
-        // NOTE: the input DBObjectCollection is deliberately not Disposed — it holds
+        // NOTE: the input DBObjectCollection is deliberately not Disposed - it holds
         // transaction-owned entities and disposing the wrapper is not worth the risk. The
         // manufactured regions we do not keep ARE disposed, which is where leaks would come from.
         var regions = Region.CreateFromCurves(curves);
@@ -940,7 +940,7 @@ internal static class SolidTools
 
         // Materialise the collection ONCE. Indexing a DBObjectCollection can hand back a fresh
         // managed wrapper each time, and disposing two wrappers over one unmanaged body is a
-        // double free — so every region is taken out exactly once and tracked in this list.
+        // double free - so every region is taken out exactly once and tracked in this list.
         var made = new List<Region>(regions.Count);
         for (var i = 0; i < regions.Count; i++) made.Add((Region)regions[i]);
 
@@ -1135,7 +1135,7 @@ internal static class SolidTools
 
     // ---------------------------------------------------------------- reporting
 
-    /// <summary>A null body is a valid Solid3d object with no geometry — never worth keeping.</summary>
+    /// <summary>A null body is a valid Solid3d object with no geometry - never worth keeping.</summary>
     private static bool IsNullBody(Solid3d solid)
     {
         try { return solid.IsNull; }

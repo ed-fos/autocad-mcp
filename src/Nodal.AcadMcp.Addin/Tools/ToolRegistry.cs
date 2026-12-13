@@ -59,7 +59,7 @@ internal static class ToolRegistry
         Module("VehicleTrackingTools", () => VehicleTrackingTools.Register());
 
         // run_lisp: the [LispFunction] callback implementation. Application.Invoke cannot
-        // reach AutoLISP at all — it only dispatches to ObjectARX functions registered via
+        // reach AutoLISP at all - it only dispatches to ObjectARX functions registered via
         // acedDefun.
         Module("LispBridge", () => LispBridge.Register());
     }

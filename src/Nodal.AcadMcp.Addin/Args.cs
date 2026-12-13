@@ -9,7 +9,7 @@ namespace Nodal.AcadMcp.Addin;
 /// The rules live in Contracts (ToolArgs) so they can be unit-tested without AutoCAD; this
 /// wrapper only turns their errors into AcadMcpException, which is what every tool and the
 /// Router already handle. A supplied value of the wrong type is an error even for an optional
-/// argument — see ToolArgs for why it must never fall back to the default.
+/// argument - see ToolArgs for why it must never fall back to the default.
 /// </summary>
 internal static class Args
 {
@@ -40,7 +40,7 @@ internal static class Args
         ToPoint(Read(() => ToolArgs.Coords(e, name)));
 
     /// <summary>
-    /// One already-extracted value that must be [x, y] or [x, y, z] — for tools that walk a list
+    /// One already-extracted value that must be [x, y] or [x, y, z] - for tools that walk a list
     /// of points themselves. <paramref name="label"/> names it in errors, e.g. "points[3]".
     /// </summary>
     internal static double[] Coordinates(JsonElement value, string label) =>

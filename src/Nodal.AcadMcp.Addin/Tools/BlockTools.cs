@@ -39,7 +39,7 @@ internal static class BlockTools
 
         Router.Register("list_block_references",
             "Every BlockReference (INSERT) in the drawing, optionally filtered by 'blockName'. Per instance: "
-            + "handle, name (the real name — the dynamic block's name, not the anonymous *U variant), position, "
+            + "handle, name (the real name - the dynamic block's name, not the anonymous *U variant), position, "
             + "rotation (radians) and rotationDegrees, scaleFactors, layer, owning block/space, and every "
             + "AttributeReference as a tag -> value map. Optional: includeAttributes, limit, offset.",
             mutating: false,

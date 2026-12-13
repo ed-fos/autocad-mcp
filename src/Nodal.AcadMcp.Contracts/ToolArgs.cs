@@ -22,7 +22,7 @@ public sealed class ToolArgumentException(string message, string? detail = null)
 /// The one rule that matters: absent and null both mean "not supplied", but a value that IS
 /// supplied with the wrong JSON type is an error, for optional arguments as much as required
 /// ones. Falling back to the default instead would silently run the tool with something the
-/// caller did not ask for — e.g. a layer name sent as an object landing on the current layer.
+/// caller did not ask for - e.g. a layer name sent as an object landing on the current layer.
 ///
 /// One wrong type is read rather than refused: a STRING holding the JSON text of the value that
 /// was asked for ("false" for a flag, "12.5" for a number, "[\"1A2\",\"1A3\"]" for a list). A

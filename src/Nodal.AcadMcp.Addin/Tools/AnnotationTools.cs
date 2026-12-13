@@ -15,8 +15,8 @@ namespace Nodal.AcadMcp.Addin.Tools;
 /// <summary>
 /// Annotation surface: text harvesting, dimensions, hatches, tables and leaders.
 ///
-/// extract_text is the single highest-value read in this add-in — it is how an agent works out
-/// what an unfamiliar drawing is actually about — so it reaches every text carrier AutoCAD has:
+/// extract_text is the single highest-value read in this add-in - it is how an agent works out
+/// what an unfamiliar drawing is actually about - so it reaches every text carrier AutoCAD has:
 /// DBText, MText, block attribute values, attribute definitions, dimension text (override and
 /// rendered), MLeader MText, feature control frames, and table cell contents.
 /// </summary>
@@ -146,7 +146,7 @@ internal static class AnnotationTools
                         break;
                     }
 
-                    // Table derives from BlockReference — match it first.
+                    // Table derives from BlockReference - match it first.
                     case Table tb:
                     {
                         var handle = tb.Handle.ToString();
@@ -284,7 +284,7 @@ internal static class AnnotationTools
     private static void RegisterListHatches() => Router.Register(
         "list_hatches",
         "Every Hatch and gradient fill in scope: pattern name and type, area (null when AutoCAD "
-      + "refuses to compute it — Hatch.Area throws for non-solid and self-intersecting boundaries), "
+      + "refuses to compute it - Hatch.Area throws for non-solid and self-intersecting boundaries), "
       + "associativity, loop count and placement. "
       + "Args: scope, layer, layers[], pattern (case-insensitive substring), includeXrefs, "
       + "includeAnonymousBlocks, offset, limit. Returns {items,total,offset,limit,truncated}.",
@@ -422,7 +422,7 @@ internal static class AnnotationTools
     private static void RegisterListLeaders() => Router.Register(
         "list_leaders",
         "Every MLeader (multileader) and legacy Leader in scope, with its text, style, vertices "
-      + "and — for legacy leaders — the handle of the annotation entity it points at. "
+      + "and - for legacy leaders - the handle of the annotation entity it points at. "
       + "Args: scope, layer, layers[], includeXrefs, includeAnonymousBlocks, offset, limit. "
       + "Returns {items,total,offset,limit,truncated}.",
         mutating: false,
@@ -823,7 +823,7 @@ internal static class AnnotationTools
                         continue;
                     }
 
-                    // Stacked text: \S upper (^ | / | #) lower ;  — keep both halves, readable.
+                    // Stacked text: \S upper (^ | / | #) lower ;  - keep both halves, readable.
                     case 'S':
                     {
                         var end = raw.IndexOf(';', i + 2);
@@ -894,11 +894,11 @@ internal static class AnnotationTools
 
     /// <summary>
     /// Which BlockTableRecords a scan covers.
-    ///   model    — model space only
-    ///   paper    — every paper space layout
-    ///   layouts  — model space plus every paper space layout (default)
-    ///   current  — whatever space the user is looking at
-    ///   all      — the above plus block definitions
+    ///   model    - model space only
+    ///   paper    - every paper space layout
+    ///   layouts  - model space plus every paper space layout (default)
+    ///   current  - whatever space the user is looking at
+    ///   all      - the above plus block definitions
     /// Anonymous blocks are skipped by default: *D* holds a dimension's rendered geometry and
     /// *T* a table's rendered cells, so including them double-counts text already reported
     /// against the Dimension or Table itself.
@@ -1010,7 +1010,7 @@ internal static class AnnotationTools
     /// <summary>
     /// MLeader.MText hands back an MText the MLeader built for us. Its ownership is not
     /// documented in the declared API surface, so the contents are copied out immediately and the
-    /// wrapper is left to its finalizer — disposing something AutoCAD may still own is a crash,
+    /// wrapper is left to its finalizer - disposing something AutoCAD may still own is a crash,
     /// not an exception.
     /// </summary>
     private static string MLeaderText(MLeader leader)

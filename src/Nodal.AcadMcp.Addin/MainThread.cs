@@ -143,7 +143,7 @@ internal static class MainThread
     /// Runs work in AutoCAD's DOCUMENT/COMMAND context rather than application context.
     ///
     /// Application.Idle fires in application context, which is fine for Database work but is
-    /// rejected by anything that needs the command loop — acedInvoke (Application.Invoke, i.e.
+    /// rejected by anything that needs the command loop - acedInvoke (Application.Invoke, i.e.
     /// AutoLISP evaluation) returns eInvalidInput there. ExecuteInCommandContextAsync is the
     /// documented hop; we still have to reach the main thread via the Idle pump first, because
     /// ExecuteInCommandContextAsync may only be called from the main thread itself.

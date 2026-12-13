@@ -42,9 +42,9 @@ public static class SheetMath
     /// <summary>
     /// Parses a drawing scale. Accepted forms:
     /// <list type="bullet">
-    /// <item>a ratio "paper:drawing" — "1:48", "1:100", "2:1";</item>
-    /// <item>an equation of lengths in inches and feet — 1/4" = 1'-0", 3/32"=1'-0", 1" = 10', 1-1/2" = 1'-0";</item>
-    /// <item>a bare factor (paper units per drawing unit) — "0.25", "1/48".</item>
+    /// <item>a ratio "paper:drawing" - "1:48", "1:100", "2:1";</item>
+    /// <item>an equation of lengths in inches and feet - 1/4" = 1'-0", 3/32"=1'-0", 1" = 10', 1-1/2" = 1'-0";</item>
+    /// <item>a bare factor (paper units per drawing unit) - "0.25", "1/48".</item>
     /// </list>
     /// Lengths in an equation are read as inches unless marked with a foot sign; a plain "1 = 48"
     /// is the same as "1:48". Throws <see cref="ArgumentException"/> for anything else.
@@ -139,7 +139,7 @@ public static class SheetMath
     /// <summary>
     /// Resolves a viewport's paper size and scale from what the caller gave. The scale comes from
     /// <paramref name="scale"/>, or from <paramref name="viewHeight"/> (model units shown top to
-    /// bottom), or — when both a named view and a full paper size are given — from fitting the view
+    /// bottom), or - when both a named view and a full paper size are given - from fitting the view
     /// into it. Missing paper sizes come from the view's size times the scale.
     /// </summary>
     public static ViewportSize ResolveViewport(double? viewWidth, double? viewHeight, double? width,

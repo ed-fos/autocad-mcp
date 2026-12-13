@@ -43,7 +43,7 @@ The URL that `NODALMCPSTATUS` prints answers `403` on its own: every request nee
 ## Why not the Autodesk one?
 
 AutoCAD 2027 ships its own first-party MCP server, and if it covers what you need, **use
-that** — it is supported, signed, and installed already.
+that** - it is supported, signed, and installed already.
 
 This exists because it covers ground the first-party server does not:
 
@@ -73,7 +73,7 @@ If you work in ACA, that second row is the entire reason this repository exists.
 - Windows x64. AutoCAD for Mac has no .NET API and AutoCAD Architecture and Civil 3D are
   Windows-only, so there is no macOS version
   ([#2](https://github.com/ed-fos/autocad-mcp/issues/2)).
-- **Installing from a release needs nothing else** — the server in the zip is self-contained.
+- **Installing from a release needs nothing else** - the server in the zip is self-contained.
 - **Building from source** needs the **.NET 10 SDK**. Note that a `dotnet` on your `PATH` is
   often the runtime-only install with no SDK at all; `deploy.ps1` probes for a real 10.x SDK
   and falls back to a user-local one rather than failing halfway through.
@@ -103,8 +103,8 @@ That builds both halves, installs the bundle to `%APPDATA%\Autodesk\ApplicationP
 publishes the server to `%LOCALAPPDATA%\Nodal.AcadMcp\server`. Add `-Package` to also produce
 a distributable zip in `artifacts/`.
 
-The script picks the first `dotnet` that actually has a .NET 10 SDK — checking `PATH` first,
-then `~\.dotnet` and Program Files — rather than the first one it can find. Override with
+The script picks the first `dotnet` that actually has a .NET 10 SDK - checking `PATH` first,
+then `~\.dotnet` and Program Files - rather than the first one it can find. Override with
 `-DotnetPath`.
 
 ---
@@ -120,7 +120,7 @@ NODALMCPSTART
 ```
 
 **This does not happen automatically, on purpose.** The add-in loads with AutoCAD so the
-commands and the ribbon exist, but it opens no socket — the bridge executes arbitrary code, so
+commands and the ribbon exist, but it opens no socket - the bridge executes arbitrary code, so
 starting it is a deliberate act each session. **Stop** closes it and invalidates the session
 token. Only the one that applies is enabled.
 
@@ -160,11 +160,11 @@ claude mcp add --scope user nodal-acad -- "C:\Users\YOU\AppData\Local\Nodal.Acad
 
 No arguments and no environment needed. The server finds the running AutoCAD by reading a
 per-user instance file, so it does not care which port was used or in which order you started
-things — you can launch the MCP client before AutoCAD.
+things - you can launch the MCP client before AutoCAD.
 
 If the bridge is not up, the server reports a single `acad_bridge_unavailable` tool whose
 description tells you what to do, rather than failing silently with an empty list. Once you
-run `NODALMCPSTART`, the real tools appear on the client's next tool listing — most clients
+run `NODALMCPSTART`, the real tools appear on the client's next tool listing - most clients
 cache that, so you may need to reconnect the server or restart the client to see them.
 
 ### Troubleshooting
@@ -267,7 +267,7 @@ Every request carries a per-session token; the add-in also checks `Host` and rej
 carrying an `Origin`. See [SECURITY.md](SECURITY.md) for why all of that is necessary for a
 loopback port.
 
-The add-in marshals every call onto AutoCAD's main thread via `Application.Idle` — touching
+The add-in marshals every call onto AutoCAD's main thread via `Application.Idle` - touching
 the AutoCAD API from a worker thread is an immediate hard crash, so this is not optional.
 
 ### Undo honesty
@@ -342,7 +342,7 @@ Vehicle Tracking has no programming interface: its swept paths, parking rows and
 with its own commands, which ask for picks on screen. The two tools report what it has drawn, and
 the drawing tools prepare the kerbs, lane edges and outlines it needs.
 
-Arguments are documented in each tool's own description, which is what the model reads — names,
+Arguments are documented in each tool's own description, which is what the model reads - names,
 types, units, defaults and which arguments are mutually exclusive.
 
 The [recoverable workflow tools](docs/workflow-tools.md) also advertise input schemas and guard
@@ -391,7 +391,7 @@ dotnet build Nodal.AcadMcp.slnx -c Release
 dotnet test tests/Nodal.AcadMcp.Tests
 ```
 
-The tests deliberately reference only `Nodal.AcadMcp.Contracts`, so they run anywhere —
+The tests deliberately reference only `Nodal.AcadMcp.Contracts`, so they run anywhere -
 including a CI runner with no AutoCAD installed. They cover the admission control in front of
 the code-execution tools; if you touch `HttpRequestGuard`, those tests are the contract.
 
@@ -415,7 +415,7 @@ dotnet build src/Nodal.AcadMcp.Addin -p:AcadInstallDir="C:\NoSuchDir"
 
 - **No audit log.** Nothing records which tools ran or what code executed.
 - **No document pinning.** Every tool targets whatever drawing is active *now*. If you switch
-  tabs mid-sequence, subsequent calls retarget, and entity handles are per-database — so a
+  tabs mid-sequence, subsequent calls retarget, and entity handles are per-database - so a
   handle can resolve to something unrelated in the other drawing.
 - **No timeout on executed code.** A blocking snippet can wedge AutoCAD.
 - **Unsigned assemblies.** In a locked-down CAD environment the bundle may refuse to load.
@@ -470,6 +470,6 @@ It is alpha software written by one person. Treat it accordingly.
 
 ## Licence
 
-[Apache-2.0](LICENSE). See [NOTICE](NOTICE) for the Autodesk relationship — in short: this is
+[Apache-2.0](LICENSE). See [NOTICE](NOTICE) for the Autodesk relationship - in short: this is
 an independent, unofficial project, it redistributes no Autodesk code, and it requires your
 own AutoCAD licence.

@@ -15,7 +15,7 @@ namespace Nodal.AcadMcp.Addin;
 ///
 /// WHY NOT Application.Invoke: acedInvoke only dispatches to ObjectARX/ADS functions registered
 /// with acedDefun. AutoLISP built-ins (getvar, +, ...) and user defuns are NOT reachable through
-/// it — it answers eInvalidInput for all of them, in every execution context.
+/// it - it answers eInvalidInput for all of them, in every execution context.
 ///
 /// So control is inverted. We expose source/result [LispFunction] callbacks, then ask AutoCAD to evaluate
 /// the caller's source and hand the RESULT back into managed code. LISP is what calls us.
@@ -274,7 +274,7 @@ public static class LispBridge
           + "true. LISP errors are caught and returned as an error envelope rather than popping "
           + "a dialog; the rest of the expression is skipped, but what already ran (a setvar, "
           + "say) stays. Optional 'timeoutMs' (default 15000); a timeout does not stop the "
-          + "expression. Undo: whatever the code itself produces — this is NOT a single undo step.",
+          + "expression. Undo: whatever the code itself produces - this is NOT a single undo step.",
             mutating: true,
             UndoKind.ToolDefined,
             async args =>

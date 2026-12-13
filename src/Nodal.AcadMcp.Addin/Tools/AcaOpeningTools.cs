@@ -10,7 +10,7 @@ using Autodesk.AutoCAD.Geometry;
 
 // Same aliasing discipline as AcaTools.cs: 'Entity', 'DBObject' and 'Dictionary' all collide
 // between Autodesk.Aec.*, Autodesk.AutoCAD.DatabaseServices and System.Collections.Generic, and
-// on a vanilla AutoCAD box these assemblies do not exist at all — so nothing outside #if ACA may
+// on a vanilla AutoCAD box these assemblies do not exist at all - so nothing outside #if ACA may
 // name them.
 #if ACA
 using AecDict = Autodesk.Aec.DatabaseServices.Dictionary;
@@ -48,7 +48,7 @@ using AecArchUtility = Autodesk.Aec.Arch.DatabaseServices.Utility;
 namespace Nodal.AcadMcp.Addin.Tools;
 
 /// <summary>
-/// AutoCAD Architecture doors, windows and plain wall openings — style discovery, creation with a
+/// AutoCAD Architecture doors, windows and plain wall openings - style discovery, creation with a
 /// real wall anchor, resizing and clean deletion.
 ///
 /// JIT SAFETY. Identical to AcaTools: every handler goes through <see cref="Reg"/>, which calls
@@ -56,7 +56,7 @@ namespace Nodal.AcadMcp.Addin.Tools;
 /// name Aec types are separate [MethodImpl(NoInlining)] methods whose signatures are only
 /// (JsonElement) -> Task&lt;object?&gt;, so no Aec type reference is ever resolved on a vanilla box.
 ///
-/// THE ANCHOR — the whole point of this module.
+/// THE ANCHOR - the whole point of this module.
 /// An AEC opening only cuts a wall when it carries an AnchorOpeningBaseToWall that references the
 /// wall. Appending a Door to model space without one leaves an uncut wall and a floating door. The
 /// creation sequence used here, every member of it present in the declared API surface:
@@ -71,20 +71,20 @@ namespace Nodal.AcadMcp.Addin.Tools;
 ///      / Rise;
 ///   4. refuse to go further on a zero-sized opening (RequireRealSize);
 ///   5. OPEN THE TARGET WALL ForWrite IN THIS TRANSACTION. This is the load-bearing step and the
-///      one that is impossible to guess: without it SetAnchor silently no-ops — it returns without
+///      one that is impossible to guess: without it SetAnchor silently no-ops - it returns without
 ///      throwing and the anchor is simply never bound. Holding only the wall's ObjectId is not
 ///      enough. (Behaviour cross-checked against ACA's shipped "Create House.cs" sample and
 ///      verified in a live session; no code from that sample is reproduced here.)
 ///   6. new AnchorOpeningBaseToWall(); SubSetDatabaseDefaults(db) then SetToStandard(db);
-///      Geo.SetAnchor(anchor) — which takes ownership AND adds the anchor to the database itself,
+///      Geo.SetAnchor(anchor) - which takes ownership AND adds the anchor to the database itself,
 ///      so Transaction.AddNewlyCreatedDBObject must NOT be called on it (that throws
-///      eNotInDatabase) — and ONLY THEN AnchorEntityToCurve.CurveId = wallId. Assigning CurveId
+///      eNotInDatabase) - and ONLY THEN AnchorEntityToCurve.CurveId = wallId. Assigning CurveId
 ///      before SetAnchor binds nothing. Then the AnchorToCurveX offset positioning it along the
 ///      wall, AnchorToCurveY centring it in the wall thickness, and FlipX / FlipY for hinge and
 ///      swing side;
 ///   7. ONLY NOW sill or head height, through SillHeadHeightUtility (the purpose-built API) rather
-///      than by poking AnchorToCurveZ. It writes through the wall anchor's Z offset — its own
-///      GetVerticalAlignment returns a CurveZOffsetToType — so it has nothing to write to until
+///      than by poking AnchorToCurveZ. It writes through the wall anchor's Z offset - its own
+///      GetVerticalAlignment returns a CurveZOffsetToType - so it has nothing to write to until
 ///      step 5/6 have run. Same for Opening.EndcapStyleName, which lands on the anchor's
 ///      OpeningEndcapStyleId;
 ///   8. VERIFY, then commit. The gate checks the ANCHOR's CurveId, not OpeningBase.IsAnchoredToWall
@@ -100,11 +100,11 @@ namespace Nodal.AcadMcp.Addin.Tools;
 ///    the wall (hinge jamb) and FlipY flips which face it swings to. OpenFiller.OpenPercent sets how
 ///    far the leaf is *drawn* open. Those three are what 'flipHinge', 'flipSwing' and 'openPercent'
 ///    drive; the leaf configuration itself (single/double/bifold) lives on DoorType in the style.
-///  * OpenFiller.FrameWidth and FrameDepth are GET-ONLY on the instance — frame size is a style
+///  * OpenFiller.FrameWidth and FrameDepth are GET-ONLY on the instance - frame size is a style
 ///    property (DoorStyle/WindowStyle.FrameWidth/FrameDepth), so set_opening_size cannot change it.
 ///  * OpeningBase.RoughWidth / RoughHeight / InnerWidth / InnerHeight are get-only (derived).
 ///  * ACA has no opening *style* dictionary. A plain Opening is shaped by OpenShapeType, and the
-///    only related dictionary is DictionaryOpeningEndcapStyle — which is what list_opening_styles
+///    only related dictionary is DictionaryOpeningEndcapStyle - which is what list_opening_styles
 ///    actually reports, alongside the valid shape names.
 ///  * WindowAssembly (curtain-wall unit) is anchored by AnchorWindowAssemblyToWall and is NOT an
 ///    OpeningBase, so it is out of scope for every tool here.
@@ -114,15 +114,15 @@ internal static class AcaOpeningTools
     internal static void Register()
     {
         Reg("list_door_styles",
-            "Every AEC DoorStyle in the drawing — name, handle, description, door type, shape, "
-            + "thickness, frame and leaf count — so a caller can pick a valid 'style' for create_door. "
+            "Every AEC DoorStyle in the drawing - name, handle, description, door type, shape, "
+            + "thickness, frame and leaf count - so a caller can pick a valid 'style' for create_door. "
             + "Args: includeSizes (bool, default false, adds the style's standard size list), "
             + "limit (default 500), offset.",
             mutating: false, ListDoorStyles);
 
         Reg("list_window_styles",
-            "Every AEC WindowStyle in the drawing — name, handle, description, window type, shape, "
-            + "frame and sash — so a caller can pick a valid 'style' for create_window. "
+            "Every AEC WindowStyle in the drawing - name, handle, description, window type, shape, "
+            + "frame and sash - so a caller can pick a valid 'style' for create_window. "
             + "Args: includeSizes (bool, default false), limit (default 500), offset.",
             mutating: false, ListWindowStyles);
 
@@ -136,13 +136,13 @@ internal static class AcaOpeningTools
         Reg("create_door",
             "Create an AEC Door, style it, append it to the wall's own block and ANCHOR it to that "
             + "wall with AnchorOpeningBaseToWall so ACA cuts the opening. Position accepts EITHER "
-            + "'distanceAlongWall' (a number measured along the wall baseline — the native anchor "
+            + "'distanceAlongWall' (a number measured along the wall baseline - the native anchor "
             + "parameter) OR 'position' ([x,y] / [x,y,z] absolute WCS point, projected onto the wall "
             + "baseline and converted to that distance; exact on curved walls too). Args: wallHandle, "
             + "distanceAlongWall | position, style (default the drawing's Standard door style), "
             + "width, height, rise, headHeight | sillHeight, measureFrom (start|end|middle, default "
-            + "start), measureTo (center|start|end, default center), flipHinge (bool — mirrors the "
-            + "door along the wall, i.e. the other hinge jamb), flipSwing (bool — swings to the other "
+            + "start), measureTo (center|start|end, default center), flipHinge (bool - mirrors the "
+            + "door along the wall, i.e. the other hinge jamb), flipSwing (bool - swings to the other "
             + "wall face), openPercent, leafWidth, layer. One undo step. If the anchor does not take, "
             + "the whole transaction is rolled back and nothing is written.",
             mutating: true, CreateDoor);
@@ -156,7 +156,7 @@ internal static class AcaOpeningTools
 
         Reg("create_opening",
             "Create a plain AEC wall Opening (no door or window leaf) and anchor it into a wall. "
-            + "Openings carry no style — pass 'shape' (an OpenShapeType name, default Rectangular; "
+            + "Openings carry no style - pass 'shape' (an OpenShapeType name, default Rectangular; "
             + "see list_opening_styles) and optionally 'endcapStyle'. Args: wallHandle, "
             + "distanceAlongWall | position, shape, width, height, rise, headHeight | sillHeight, "
             + "measureFrom, measureTo, flipHinge, flipSwing, endcapStyle, layer. One undo step; "
@@ -211,7 +211,7 @@ internal static class AcaOpeningTools
         return (offset, limit);
     }
 
-    /// <summary>Sort by a typed key, then project — anonymous types cannot be ordered by a lambda key.</summary>
+    /// <summary>Sort by a typed key, then project - anonymous types cannot be ordered by a lambda key.</summary>
     private static object Page(List<(string Key, object Data)> rows, int offset, int limit)
     {
         var ordered = rows.OrderBy(r => r.Key, StringComparer.OrdinalIgnoreCase)
@@ -385,7 +385,7 @@ internal static class AcaOpeningTools
     /// <summary>
     /// A named style, or the drawing's Standard one. <paramref name="standard"/> is a thunk, not an
     /// ObjectId, because DictionaryDoorStyle.GetStandardStyle CREATES the Standard style when the
-    /// drawing has none — we do not want that side effect when the caller named a style.
+    /// drawing has none - we do not want that side effect when the caller named a style.
     /// </summary>
     private static ObjectId ResolveStyleId(AcadContext ctx, AecDict dict, Func<ObjectId> standard,
                                            string? name, string kindLabel)
@@ -476,7 +476,7 @@ internal static class AcaOpeningTools
     /// <summary>
     /// The distance along the wall baseline that the anchor's X offset wants. Either given directly
     /// as 'distanceAlongWall', or derived from an absolute WCS 'position' by projecting it onto the
-    /// wall's own base curve — which measures along the arc on a curved wall, not across the chord.
+    /// wall's own base curve - which measures along the arc on a curved wall, not across the chord.
     /// </summary>
     private static (double Distance, string Source) ResolveDistance(JsonElement a, AecWall wall)
     {
@@ -506,7 +506,7 @@ internal static class AcaOpeningTools
         catch (System.Exception) { }
 
         // Fallback: straight-line projection onto the start->end chord. Exact for a linear wall,
-        // approximate for an arc — reported in the result so the caller knows which one was used.
+        // approximate for an arc - reported in the result so the caller knows which one was used.
         try
         {
             var start = wall.StartPoint;
@@ -594,7 +594,7 @@ internal static class AcaOpeningTools
         if (!string.IsNullOrWhiteSpace(layer)) entity.Layer = layer;
     }
 
-    /// <summary>Width / height / rise. Plain size only — vertical position needs the anchor.</summary>
+    /// <summary>Width / height / rise. Plain size only - vertical position needs the anchor.</summary>
     private static void ApplyDimensions(JsonElement a, AecOpeningBase opening)
     {
         if (DblOrNull(a, "width") is double width)
@@ -641,7 +641,7 @@ internal static class AcaOpeningTools
 
     /// <summary>
     /// A zero-sized opening is an invalid object, and DoorStyle/WindowStyle carry no default width
-    /// or height in the declared API surface — only the ACA drawing variables might, and only if
+    /// or height in the declared API surface - only the ACA drawing variables might, and only if
     /// SetToStandard picked them up. Refuse to commit one either way.
     /// </summary>
     private static void RequireRealSize(AecOpeningBase opening)
@@ -654,7 +654,7 @@ internal static class AcaOpeningTools
         throw new AcadMcpException("bad_argument",
             $"The new opening would be {width} wide by {height} high, which is not a valid object. "
             + "AEC door and window styles carry no default size, so pass 'width' and 'height'.",
-            "The transaction was rolled back — nothing was written to the drawing.");
+            "The transaction was rolled back - nothing was written to the drawing.");
     }
 
     private static void ApplyFillerOptions(JsonElement a, AecOpeningBase opening, List<string> warnings)
@@ -683,7 +683,7 @@ internal static class AcaOpeningTools
 
     /// <summary>
     /// Anchor a freshly appended opening into its wall, then prove it took. Every failure path
-    /// throws, which skips Acad.Write's commit and rolls the whole transaction back — so the
+    /// throws, which skips Acad.Write's commit and rolls the whole transaction back - so the
     /// drawing never keeps an opening that is not properly cutting its wall.
     /// </summary>
     private static AecAnchorCurve AnchorToWall(AcadContext ctx, JsonElement a, AecOpeningBase opening,
@@ -692,7 +692,7 @@ internal static class AcaOpeningTools
                                      List<string> warnings)
     {
         // THE LOAD-BEARING STEP. The target wall must be open ForWrite in THIS transaction before
-        // SetAnchor, or the anchoring silently no-ops — SetAnchor returns without throwing and
+        // SetAnchor, or the anchoring silently no-ops - SetAnchor returns without throwing and
         // AnchorId is simply never populated. Holding only the ObjectId is not enough.
         // Behaviour cross-checked against ACA's shipped "Create House.cs" sample and verified in
         // a live session; no code from that sample is reproduced here.
@@ -732,13 +732,13 @@ internal static class AcaOpeningTools
             //
             // SetAnchor FIRST: it takes ownership of the anchor and adds it to the database itself
             // (AecBaseMgd.xml documents it as "Takes ownership of a new Anchor object and adds it
-            // to the database"). Do NOT call Tr.AddNewlyCreatedDBObject on the anchor — SetAnchor
+            // to the database"). Do NOT call Tr.AddNewlyCreatedDBObject on the anchor - SetAnchor
             // has already done the add, and the extra call throws eNotInDatabase.
             opening.SetAnchor(anchor);
             transferred = true;
 
-            // CurveId AFTER SetAnchor. Assigning it beforehand — on an anchor that is not yet
-            // database-resident — silently fails to bind, which is what made every earlier
+            // CurveId AFTER SetAnchor. Assigning it beforehand - on an anchor that is not yet
+            // database-resident - silently fails to bind, which is what made every earlier
             // attempt produce an unanchored opening.
             try { anchor.CurveId = wallId; }
             catch (System.Exception ex)
@@ -764,7 +764,7 @@ internal static class AcaOpeningTools
         }
 
         // Geo.AnchorId reads NULL until this transaction commits, even when the anchoring has
-        // succeeded — verified live. So it cannot serve as a success test here, and an earlier
+        // succeeded - verified live. So it cannot serve as a success test here, and an earlier
         // version of this code rejected perfectly good doors because of it. The anchor instance
         // we already hold is the live object; callers confirm by re-reading after the commit
         // (list_doors reports isAnchoredToWall and the wall reports GetOpeningsFor()).
@@ -801,13 +801,13 @@ internal static class AcaOpeningTools
             var applied = TryD(() => live.AnchorX.OffsetDistance);
             if (applied is null || Math.Abs(applied.Value - distance) > 1e-6 + 1e-6 * Math.Abs(distance))
                 warnings.Add($"Requested distance along the wall was {distance}, but the anchor reports "
-                             + $"{(applied is null ? "nothing readable" : applied.Value.ToString())} — "
+                             + $"{(applied is null ? "nothing readable" : applied.Value.ToString())} - "
                              + "ACA may have clamped it to the wall's length.");
         }
         catch (System.Exception ex)
         {
             warnings.Add("Could not set the along-wall offset: " + ex.Message
-                         + " — the opening is anchored but sits at the anchor's default position.");
+                         + " - the opening is anchored but sits at the anchor's default position.");
         }
 
         // Centre it in the wall thickness; anything else is a deliberate offset we do not expose.
@@ -820,7 +820,7 @@ internal static class AcaOpeningTools
         }
         catch (System.Exception) { }
 
-        // Hinge jamb and swing face. There is no Door.SwingAngle in the API — this is the real one.
+        // Hinge jamb and swing face. There is no Door.SwingAngle in the API - this is the real one.
         if (BoolOrNull(a, "flipHinge") is bool flipHinge)
         {
             try { live.FlipX = flipHinge; }
@@ -842,7 +842,7 @@ internal static class AcaOpeningTools
     ///
     /// It deliberately checks the ANCHOR's CurveId rather than OpeningBase.IsAnchoredToWall or
     /// Geo.AnchorId. Both of those read "not anchored" until the transaction commits, even on a
-    /// fully successful anchoring — verified live — so using either as the gate rejects every
+    /// fully successful anchoring - verified live - so using either as the gate rejects every
     /// valid door. CurveId is set directly by us and is readable immediately, which makes it the
     /// one meaningful pre-commit assertion available.
     /// </summary>
@@ -854,14 +854,14 @@ internal static class AcaOpeningTools
         {
             throw new AcadMcpException("anchor_failed",
                 "The opening's anchor could not be read back, so the anchoring cannot be confirmed. "
-                + "The whole transaction was rolled back — nothing was added to the drawing.",
+                + "The whole transaction was rolled back - nothing was added to the drawing.",
                 ex.Message);
         }
 
         if (bound.IsNull)
             throw new AcadMcpException("anchor_failed",
                 "The opening's anchor is not bound to any wall, so it would not cut one. "
-                + "The whole transaction was rolled back — nothing was added to the drawing.",
+                + "The whole transaction was rolled back - nothing was added to the drawing.",
                 "AnchorEntityToCurve.CurveId was still null after Geo.SetAnchor.");
 
         if (bound != wallId)
@@ -1019,7 +1019,7 @@ internal static class AcaOpeningTools
             offset,
             limit,
             truncated = offset + slice.Count < ordered.Count,
-            note = "AutoCAD Architecture has no Opening style dictionary — a plain wall opening is "
+            note = "AutoCAD Architecture has no Opening style dictionary - a plain wall opening is "
                  + "defined by its OpenShapeType and optionally an opening endcap style. 'items' are "
                  + "the endcap styles; pass one of 'shapeTypes' as create_opening's 'shape' and an "
                  + "endcap name as 'endcapStyle'.",
@@ -1181,7 +1181,7 @@ internal static class AcaOpeningTools
             // DictionaryWindowStyle and DictionaryOpeningEndcapStyle, but no opening-style
             // dictionary at all), so SetToStandard is best-effort here: it is the call that gives
             // the object its database defaults, not a style assignment. A styleless Opening is the
-            // correct, valid object — Aec Entity.StyleId stays null by design.
+            // correct, valid object - Aec Entity.StyleId stays null by design.
             try { opening.SetToStandard(ctx.Db); }
             catch (System.Exception ex) { warnings.Add("Opening.SetToStandard failed: " + ex.Message); }
             opening.ShapeType = shape;
@@ -1205,7 +1205,7 @@ internal static class AcaOpeningTools
 
         // After the anchor: the endcap an opening actually uses lives on
         // AnchorOpeningBaseToWall.OpeningEndcapStyleId, which OpeningBase.EndcapStyleName writes
-        // through — so there is nothing to write to until the anchor exists.
+        // through - so there is nothing to write to until the anchor exists.
         var endcap = Args.StrOpt(a, "endcapStyle");
         if (!string.IsNullOrWhiteSpace(endcap))
         {
@@ -1304,7 +1304,7 @@ internal static class AcaOpeningTools
 
         // ReleaseAnchor usually disposes of the anchor object; erase it only if it survived AND the
         // release actually succeeded. If ReleaseAnchor failed the opening still owns and references
-        // the anchor — erasing it out from under a live owner is exactly the kind of dangling
+        // the anchor - erasing it out from under a live owner is exactly the kind of dangling
         // reference that leaves a drawing inconsistent, so in that case it is left alone and
         // opening.Erase() below takes the anchor with it the way ACA intends.
         var anchorErased = false;

@@ -7,7 +7,7 @@ namespace Nodal.AcadMcp.Tests;
 
 /// <summary>
 /// Argument extraction is the first thing every tool call does, so a wrong-typed argument has to
-/// come back as a fast, specific bad_argument — never a hang, an internal_error, or (worst) a
+/// come back as a fast, specific bad_argument - never a hang, an internal_error, or (worst) a
 /// silent fallback to the default that runs the tool on something the caller did not send.
 /// </summary>
 public class ToolArgsTests

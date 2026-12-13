@@ -23,7 +23,7 @@ using AecGridAssembly = Autodesk.Aec.DatabaseServices.GridAssembly;
 
 // Autodesk.Aec.Geometry.Polyline2d is a CompoundCurve2d (pure geometry), NOT the AutoCAD
 // Polyline2d DB entity. Confirmed by its base type and by Railing.GetPath()/Stair.LeftPolyline
-// returning it by value — the AEC API always returns ObjectId for database objects.
+// returning it by value - the AEC API always returns ObjectId for database objects.
 using AecPolyline2d = Autodesk.Aec.Geometry.Polyline2d;
 using AecSegment2d = Autodesk.Aec.Geometry.Segment2d;
 
@@ -51,25 +51,25 @@ namespace Nodal.AcadMcp.Addin.Tools;
 /// <summary>
 /// AutoCAD Architecture assemblies: door/window assemblies, curtain walls, stairs and railings.
 ///
-/// JIT SAFETY — identical contract to AcaTools. Every handler is wrapped by <see cref="Reg"/>,
+/// JIT SAFETY - identical contract to AcaTools. Every handler is wrapped by <see cref="Reg"/>,
 /// which calls <see cref="AcaSupport.Require"/> first. The implementations that name Aec types are
 /// separate [MethodImpl(NoInlining)] methods whose signatures are (JsonElement) -> Task&lt;object?&gt;,
 /// so a vanilla AutoCAD box never has to resolve an Aec type reference.
 ///
 /// SAFETY MODEL FOR THE CREATORS. Acad.Write aborts its transaction if the handler throws, so every
 /// creator validates its inputs first, sets a *verified* style before the object is appended, and
-/// re-reads the finished object afterwards — any failure throws and the whole append is rolled
+/// re-reads the finished object afterwards - any failure throws and the whole append is rolled
 /// back rather than leaving a malformed AEC object in the drawing. The brief's named hazard ("an
 /// AEC object appended without a style is invalid") is handled by ResolveStyle, which refuses to
 /// hand back an id whose record is not the exact style class for the object being built.
 ///
-/// NOT IMPLEMENTED — the member exists but the *sequence* could not be confirmed from the
+/// NOT IMPLEMENTED - the member exists but the *sequence* could not be confirmed from the
 /// declared API surface, and guessing risks a malformed object:
 ///
 ///  * create_stair. Stair exposes 'StairCreator Creator { get; set; }', 'Void Create()' and
 ///    'StairCalculatorData CalculatorData { get; set; }' (ctor takes storeyHeight). What is NOT
 ///    determinable from metadata is (a) whether the Creator getter hands back a live reference or
-///    a detached copy — every other AEC sub-object on these classes (RailingStyle.PostTemplate,
+///    a detached copy - every other AEC sub-object on these classes (RailingStyle.PostTemplate,
 ///    StairComponent.*) is read-modify-writeback, so 'stair.Creator = c; c.Set(...)' and
 ///    'c.Set(...); stair.Creator = c' are not interchangeable; (b) whether Create() must run
 ///    before or after AppendEntity; (c) which StairCalculatorFlags must be passed to
@@ -83,7 +83,7 @@ namespace Nodal.AcadMcp.Addin.Tools;
 ///    alone wires the relationship or SetSingleReference is also required, and which of the eight
 ///    RelationType members is correct. Free-standing placement is implemented instead.
 ///
-///  * Anchoring a railing to a stair (AnchorRailingToStair / AnchorFreeRailingToStair) — same
+///  * Anchoring a railing to a stair (AnchorRailingToStair / AnchorFreeRailingToStair) - same
 ///    unresolved anchor-attachment sequence, plus an undocumented stair creation timestamp
 ///    (SetStairCreationTimeStamp) that pairs with Stair.CreationTimestamp.
 ///
@@ -174,7 +174,7 @@ internal static class AcaAssemblyTools
 
         Reg("create_curtain_wall",
             "Create an AEC CurtainWallLayout from a baseline, as one undo step. Args: startPoint "
-            + "[x,y,z], endPoint [x,y,z], optional arcPoint [x,y,z] (a third point ON the arc — "
+            + "[x,y,z], endPoint [x,y,z], optional arcPoint [x,y,z] (a third point ON the arc - "
             + "supply it for a curved curtain wall), style (CurtainWallLayoutStyle name; the "
             + "drawing's Standard style is used when omitted), height (base height; the style "
             + "default is used when omitted), normal [x,y,z] (default [0,0,1]), space "
@@ -189,16 +189,16 @@ internal static class AcaAssemblyTools
             + "(all default to the style's defaults), rotation (degrees about the normal) or "
             + "rotationRadians, normal [x,y,z] (default [0,0,1]), space, layer, description. "
             + "NOTE: this places the assembly free-standing. Anchoring it into a wall "
-            + "(AnchorWindowAssemblyToWall) is not implemented — see the class remarks.",
+            + "(AnchorWindowAssemblyToWall) is not implemented - see the class remarks.",
             mutating: true, CreateWindowAssembly);
 
         Reg("create_railing",
             "Create a free-standing AEC Railing along a path, as one undo step. Args: style "
             + "(RailingStyle name; Standard when omitted), and EITHER pathHandle (handle of an "
-            + "existing LWPOLYLINE, LINE or ARC to trace — arcs are kept as arcs) OR startPoint "
+            + "existing LWPOLYLINE, LINE or ARC to trace - arcs are kept as arcs) OR startPoint "
             + "[x,y] + endPoint [x,y] for a single straight run. Optional: space, layer, "
             + "description. The path is taken in the WCS XY plane at Z=0; attaching the railing to "
-            + "a stair (AnchorRailingToStair) is not implemented — see the class remarks.",
+            + "a stair (AnchorRailingToStair) is not implemented - see the class remarks.",
             mutating: true, CreateRailing);
     }
 
@@ -242,7 +242,7 @@ internal static class AcaAssemblyTools
         && e.TryGetProperty(name, out var v)
         && v.ValueKind != JsonValueKind.Null;
 
-    /// <summary>Sort by a typed key, then project — anonymous types cannot be ordered by a lambda key.</summary>
+    /// <summary>Sort by a typed key, then project - anonymous types cannot be ordered by a lambda key.</summary>
     private static object Page(List<(string Key, object Data)> rows, int offset, int limit)
     {
         var ordered = rows.OrderBy(r => r.Key, StringComparer.OrdinalIgnoreCase)
@@ -413,7 +413,7 @@ internal static class AcaAssemblyTools
         catch { return null; }
     }
 
-    /// <summary>Handle of whatever a Geo is anchored to — for an assembly in a wall, its host wall.</summary>
+    /// <summary>Handle of whatever a Geo is anchored to - for an assembly in a wall, its host wall.</summary>
     private static string? HostHandle(AcadContext ctx, AecGeo geo)
     {
         try
@@ -586,7 +586,7 @@ internal static class AcaAssemblyTools
 
     // ------------------------------------------------------------------------------ detail views
 
-    /// <summary>The resolved opening shape of an assembly — the frame profile ACA actually built.</summary>
+    /// <summary>The resolved opening shape of an assembly - the frame profile ACA actually built.</summary>
     private static object? OpenShapeInfo(AecOpenShape? shape) => shape is null ? null : new
     {
         isValid = TryB(() => shape.ShapeIsValid),
@@ -817,8 +817,8 @@ internal static class AcaAssemblyTools
 
     /// <summary>
     /// Page a style dictionary. <paramref name="open"/> is a factory rather than an instance so
-    /// that a drawing which has never held this kind of style — where constructing the dictionary
-    /// wrapper itself fails — reports a clean error instead of an internal_error.
+    /// that a drawing which has never held this kind of style - where constructing the dictionary
+    /// wrapper itself fails - reports a clean error instead of an internal_error.
     /// </summary>
     private static object ListStyleDictionary(
         AcadContext ctx, JsonElement a, Func<AecDict> open, Func<AecRecord, object?> detail)
@@ -1008,7 +1008,7 @@ internal static class AcaAssemblyTools
     /// <summary>
     /// Refuse a source curve that does not lie in the world XY plane. Autodesk.Aec.Geometry's
     /// Polyline2d is planar, so tracing a tilted curve would put the railing somewhere the caller
-    /// did not ask for — an explicit refusal is better than silently wrong geometry.
+    /// did not ask for - an explicit refusal is better than silently wrong geometry.
     /// </summary>
     private static void RequireWorldXy(Vector3d normal, string what, string handle)
     {

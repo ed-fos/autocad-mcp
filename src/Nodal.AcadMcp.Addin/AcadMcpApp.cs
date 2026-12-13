@@ -15,7 +15,7 @@ namespace Nodal.AcadMcp.Addin;
 /// LOADING IS NOT LISTENING, and the distinction is the whole design:
 ///
 ///   * The assembly loads at startup so its commands and ribbon exist. That costs nothing
-///     security-wise — Initialize() opens no socket and accepts no input.
+///     security-wise - Initialize() opens no socket and accepts no input.
 ///   * The BRIDGE, which is the arbitrary-code-execution endpoint (run_csharp, run_lisp), is
 ///     opt-in per session. Nothing listens until the user clicks Start on the ribbon or types
 ///     NODALMCPSTART.
@@ -147,7 +147,7 @@ public sealed class AcadMcpApp : IExtensionApplication
 
     /// <summary>
     /// The Editor is null before any document is open, which is exactly when a startup-time
-    /// failure would need reporting — so fall back to a dialog rather than dropping the message.
+    /// failure would need reporting - so fall back to a dialog rather than dropping the message.
     /// </summary>
     private static void Write(string message)
     {
