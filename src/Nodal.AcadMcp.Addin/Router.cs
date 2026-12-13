@@ -19,7 +19,7 @@ internal static class Router
         Tools[name] = (new ToolDescriptor(name, description, mutating), handler);
 
     /// <summary>
-    /// Registers a tool that has to state its own undo behaviour — the escape hatches, which run
+    /// Registers a tool that has to state its own undo behaviour - the escape hatches, which run
     /// caller-supplied code or write state that is not on the undo stack at all. The MCP server
     /// turns this into the reversibility sentence the model reads, so it must be honest.
     /// </summary>

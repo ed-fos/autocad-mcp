@@ -16,7 +16,7 @@ using Nodal.AcadMcp.Contracts;
 // through. Adding a tool to the add-in therefore needs no change here and no redeploy.
 //
 // Discovery is deliberately LAZY. An MCP client normally launches this process when the client
-// starts, which is usually before AutoCAD is even open — so the add-in is located on every
+// starts, which is usually before AutoCAD is even open - so the add-in is located on every
 // request, not once at startup. Start AutoCAD later and the tools simply appear.
 //
 // Given a verb (call, tools, ping, guide, help) it is a command-line client instead, for an agent
@@ -367,7 +367,7 @@ static string NoInstanceMessage(int? wantedPort)
 
 static string RejectedMessage(System.Net.HttpStatusCode status) =>
     status == System.Net.HttpStatusCode.Forbidden
-        ? "AutoCAD refused the request. The session token is stale — this usually means the bridge "
+        ? "AutoCAD refused the request. The session token is stale - this usually means the bridge "
         + "was stopped and restarted, or AutoCAD was reopened. Retry; if it persists, run "
         + "NODALMCPSTOP then NODALMCPSTART in AutoCAD."
         : $"AutoCAD refused the request ({(int)status} {status}).";

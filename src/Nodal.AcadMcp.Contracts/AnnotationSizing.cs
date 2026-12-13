@@ -80,8 +80,8 @@ public static class AnnotationSizing
 
     /// <summary>
     /// The scale with this factor (drawing units per plotted unit). When several scales share it
-    /// (a drawing can list both '1:48' and '1/4" = 1'-0"'), the preferred one — normally the
-    /// current CANNOSCALE — wins, otherwise the first listed. They are different scale contexts,
+    /// (a drawing can list both '1:48' and '1/4" = 1'-0"'), the preferred one - normally the
+    /// current CANNOSCALE - wins, otherwise the first listed. They are different scale contexts,
     /// so the choice matters: a viewport only shows annotative objects that carry its own scale.
     /// </summary>
     public static int? Find(IReadOnlyList<Scale> scales, double factor, string? preferredName = null)

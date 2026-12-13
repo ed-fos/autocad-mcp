@@ -21,7 +21,7 @@ namespace Nodal.AcadMcp.Addin.Tools;
 /// escape hatch; it lives in LispBridge, because AutoLISP has to call back into managed code.)
 ///
 /// Everything else in this add-in is a typed, bounded tool. This module is the deliberate hole in
-/// that surface — it exists because no finite tool set covers AutoCAD, and pretending otherwise
+/// that surface - it exists because no finite tool set covers AutoCAD, and pretending otherwise
 /// just means the caller gives up. It is not safe, and it does not pretend to be.
 ///
 /// Two kernel rules are consciously bent here, for one reason each:
@@ -60,11 +60,11 @@ internal static class EscapeTools
     {
         Router.Register("send_command",
             "Send a command to the AutoCAD command line for things AutoLISP cannot reach. "
-          + "Pass 'tokens' — an array where each element is one command-line input: a string "
+          + "Pass 'tokens' - an array where each element is one command-line input: a string "
           + "(command name, keyword or option), a number, or [x,y(,z)] for a point. 'command' "
           + "takes a single string instead. Tool calls run in AutoCAD's application context, "
           + "where the synchronous Editor.Command is refused, so the text is QUEUED through "
-          + "Document.SendStringToExecute, followed by Enter, and the call RETURNS NO VALUE — "
+          + "Document.SendStringToExecute, followed by Enter, and the call RETURNS NO VALUE - "
           + "AutoCAD runs it after this call has already answered, so a later failure is "
           + "invisible here; read the drawing afterwards to confirm. The reply reports the path "
           + "under 'dispatch'. mode:'command' (synchronous only) is refused for that reason; "
@@ -118,7 +118,7 @@ internal static class EscapeTools
 
         Router.Register("get_system_variable",
             "Read one AutoCAD system variable by name (e.g. CLAYER, OSMODE, DIMSTYLE). Returns the "
-          + "value typed, plus the CLR type AutoCAD stores it as — worth knowing before writing it "
+          + "value typed, plus the CLR type AutoCAD stores it as - worth knowing before writing it "
           + "back. An unknown name is an error; use list_system_variables to probe several names "
           + "without failing the whole call.",
             mutating: false,
@@ -130,7 +130,7 @@ internal static class EscapeTools
           + "(booleans become 1/0 for numeric variables), so you do not have to guess between "
           + "short, int, real and string. Read-only variables are refused by AutoCAD and that "
           + "error is surfaced verbatim. Returns the previous and the new value. System variables "
-          + "are not on the undo stack — this cannot be taken back with Ctrl+Z. A small set of "
+          + "are not on the undo stack - this cannot be taken back with Ctrl+Z. A small set of "
           + "security-relevant variables (SECURELOAD, TRUSTEDPATHS and similar) is refused here, "
           + "because they govern what AutoCAD will load and they persist in the user profile long "
           + "after this session ends.",
@@ -141,25 +141,25 @@ internal static class EscapeTools
         Router.Register("list_system_variables",
             "Read many system variables in one round trip. Pass 'names' (an array of names); omit "
           + "it for a default snapshot of the variables that describe the drawing's current state "
-          + "— units, current layer and styles, model vs paper space, snap and osnap settings. "
+          + "- units, current layer and styles, model vs paper space, snap and osnap settings. "
           + "Unknown names come back marked known:false instead of failing the call. Paginated: "
           + "'limit' (default 500) and 'offset'.",
             mutating: false,
             ListSystemVariables);
 
         Router.Register("zoom_extents",
-            "Zoom the current viewport to the drawing extents — the equivalent of ZOOM Extents, "
+            "Zoom the current viewport to the drawing extents - the equivalent of ZOOM Extents, "
           + "done through the view API rather than a command so it works from any context. Uses "
           + "paper-space extents when a layout is active and the paper viewport is current. "
           + "'margin' (default 1.0) multiplies the fitted window. EXTMIN/EXTMAX only ever grow as "
           + "objects are added, so after big deletions they can over-report; pass "
-          + "recomputeExtents:true to have AutoCAD recompute them first — that writes new extents "
+          + "recomputeExtents:true to have AutoCAD recompute them first - that writes new extents "
           + "into the drawing header and marks the drawing modified.",
             mutating: false,
             ZoomExtents);
 
         Router.Register("zoom_to_entities",
-            "Zoom the current viewport to fit the given entity handles — the way to show a user "
+            "Zoom the current viewport to fit the given entity handles - the way to show a user "
           + "what a tool just found or changed. Handles that do not exist, and objects with no "
           + "geometry (empty text, some non-graphical objects), are reported back rather than "
           + "failing the call. 'margin' (default 1.1) leaves breathing room around the result; a "
@@ -169,7 +169,7 @@ internal static class EscapeTools
 
         Router.Register("regen",
             "Force a regeneration of the current viewport (REGEN) and refresh the screen. Use it "
-          + "after a change AutoCAD has not redrawn — annotation scales, edited styles, or "
+          + "after a change AutoCAD has not redrawn - annotation scales, edited styles, or "
           + "anything altered through run_lisp. For REGENALL across every viewport, use "
           + "send_command with _.REGENALL.",
             mutating: false,
@@ -476,7 +476,7 @@ internal static class EscapeTools
     /// <summary>
     /// System variables that govern what AutoCAD is willing to LOAD AND RUN, or where it will
     /// look for it. They are stored in the user profile, not the drawing, so a write here
-    /// outlives the session, the drawing and this add-in being uninstalled — which turns one
+    /// outlives the session, the drawing and this add-in being uninstalled - which turns one
     /// tool call into a permanent weakening of AutoCAD's own defences against malicious
     /// LISP/ARX. Nothing legitimate about driving CAD from an MCP client needs them.
     ///
@@ -682,7 +682,7 @@ internal static class EscapeTools
 
             if (min.X > max.X || min.Y > max.Y)
                 throw new AcadMcpException("empty_extents",
-                    "There are no extents to zoom to — "
+                    "There are no extents to zoom to - "
                   + (paper ? "this layout is empty." : "model space is empty."),
                     "EXTMIN is greater than EXTMAX, which is how AutoCAD represents an empty space.");
 
@@ -807,7 +807,7 @@ internal static class EscapeTools
 
     /// <summary>
     /// Fit the current view around a WCS box. A view is defined in Display Coordinate Space, so
-    /// the box has to be pushed through the WCS-to-DCS transform first — otherwise a twisted or
+    /// the box has to be pushed through the WCS-to-DCS transform first - otherwise a twisted or
     /// 3D view zooms to the wrong rectangle.
     /// </summary>
     private static object ApplyView(Document doc, Extents3d target, double margin)

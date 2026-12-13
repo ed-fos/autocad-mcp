@@ -14,7 +14,7 @@ namespace Nodal.AcadMcp.Addin;
 ///
 /// WHY THIS EXISTS AT ALL: the bridge is opt-in per session, which means the user has to do
 /// something deliberate every time AutoCAD starts. Making that "click a button" rather than
-/// "remember a command name" is what keeps the safe default usable — a security control people
+/// "remember a command name" is what keeps the safe default usable - a security control people
 /// route around is not a security control.
 ///
 /// TIMING: the ribbon does not exist yet when Initialize() runs. ComponentManager raises
@@ -123,8 +123,8 @@ internal static class RibbonSupport
     }
 
     /// <summary>
-    /// The Add-ins tab's id and title are both unreliable to hard-code — the id differs between
-    /// releases and the title is localised — so match either, loosely.
+    /// The Add-ins tab's id and title are both unreliable to hard-code - the id differs between
+    /// releases and the title is localised - so match either, loosely.
     /// </summary>
     private static RibbonTab? FindAddInsTab(RibbonControl ribbon)
     {

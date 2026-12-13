@@ -17,19 +17,19 @@ namespace Nodal.AcadMcp.Addin;
 /// which requires a `netsh http add urlacl` reservation (admin) for an arbitrary port.
 /// A loopback socket needs no privilege, and AutoCAD normally runs unelevated.
 ///
-/// SECURITY — read this before changing anything below the accept loop.
+/// SECURITY - read this before changing anything below the accept loop.
 /// This endpoint dispatches run_csharp and run_lisp, which are unsandboxed arbitrary code
 /// execution with the logged-in user's full privileges. Binding to loopback is NOT sufficient
 /// protection on its own, for two reasons:
 ///   * Any web page the user visits can POST here cross-origin. A text/plain body is a
 ///     CORS-simple request, so no preflight fires and the call lands even though the reply
-///     is unreadable — which is enough, because the payload is the attack.
+///     is unreadable - which is enough, because the payload is the attack.
 ///   * DNS rebinding makes an attacker domain resolve to 127.0.0.1, at which point the
 ///     request is same-origin and the REPLY is readable too: a full interactive shell.
 /// Four checks close that off, in Authorize() below:
 ///   1. a per-session token, minted here and shared only through a per-user file
 ///   2. Host must be loopback and our port (this is what actually kills rebinding)
-///   3. any Origin or Referer at all is rejected — a real MCP client never sends one
+///   3. any Origin or Referer at all is rejected - a real MCP client never sends one
 ///   4. POST must declare application/json, which forces a preflight the browser will fail
 /// Check 1 is the security boundary; 2-4 are defence in depth against a browser specifically.
 /// </summary>

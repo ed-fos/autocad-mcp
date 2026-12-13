@@ -13,7 +13,7 @@ namespace Nodal.AcadMcp.Addin.Tools;
 /// <summary>
 /// The entity surface: query, inspect, create, modify, transform and erase.
 ///
-/// Every entity is addressed by its Handle hex string, never an ObjectId — handles are stable
+/// Every entity is addressed by its Handle hex string, never an ObjectId - handles are stable
 /// across sessions and survive a round trip through JSON, ObjectIds do not.
 /// </summary>
 internal static class EntityTools

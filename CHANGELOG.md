@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-AutoCAD compatibility is not encoded in the version number — it is in the release tag and the
+AutoCAD compatibility is not encoded in the version number - it is in the release tag and the
 asset name (e.g. `v0.1.0` / `Nodal.AcadMcp-acad2027-*.zip`), because supporting a new AutoCAD
 year is a retarget rather than a feature bump.
 
@@ -238,7 +238,7 @@ before it repeats a mistake, whether or not its MCP tools are loaded. 159 tools 
   Drafting lessons: PDFIMPORTFILTER is a list of what to leave out, and SHX lettering imports as
   linework.
 
-## [0.2.0] — 2026-10-20
+## [0.2.0] - 2026-10-20
 
 151 tools (74 AutoCAD, 77 AutoCAD Architecture), up from 133.
 
@@ -382,7 +382,7 @@ before it repeats a mistake, whether or not its MCP tools are loaded. 159 tools 
   isolated from a hang in the first. Close every other AutoCAD first, use 15 s timeouts, and kill
   the test instance on timeout.
 
-## [0.1.0] — first release
+## [0.1.0] - first release
 
 Initial release. 133 tools across AutoCAD and AutoCAD Architecture.
 

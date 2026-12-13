@@ -20,7 +20,7 @@ public static class ToolResultImage
     /// <summary>
     /// When <paramref name="body"/> is a successful envelope whose result has an image, returns
     /// true with the decoded bytes, its MIME type, and the body with the base64 replaced by a
-    /// placeholder. Anything else — a failure, no image, a malformed one — returns false and the
+    /// placeholder. Anything else - a failure, no image, a malformed one - returns false and the
     /// body should be passed through unchanged.
     /// </summary>
     public static bool TrySplit(string body, out string text, out byte[] data, out string mimeType)

@@ -16,7 +16,7 @@
 
   <!-- AutoCAD 2027 = R26.0, .NET 10. Bump these two together for a future release.
        AutoCAD 2026 and earlier run on .NET 8 and need a different TargetFramework, so a
-       version bump is not just a number change here — see README, "Supported versions". -->
+       version bump is not just a number change here - see README, "Supported versions". -->
   <PropertyGroup>
     <AcadVersion Condition="'$(AcadVersion)' == ''">2027</AcadVersion>
     <AcadNetPackageVersion Condition="'$(AcadVersion)' == '2027'">26.0.0</AcadNetPackageVersion>

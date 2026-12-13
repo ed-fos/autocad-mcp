@@ -7,13 +7,13 @@ using Nodal.AcadMcp.Contracts;
 namespace Nodal.AcadMcp.Addin.Tools;
 
 /// <summary>
-/// Sheet production: floating viewports, page setups, drawing properties and title-block fields —
+/// Sheet production: floating viewports, page setups, drawing properties and title-block fields -
 /// the paper-space work a drawing set needs, which until now took run_csharp.
 ///
 /// create_viewport exists mostly to enforce a call pattern. AutoCAD 2027 has two paper-space
 /// failures that lose all unsaved work (both reproduced through run_csharp, see its description):
 /// making a layout current in the same commit that erased viewports already on it hangs AutoCAD,
-/// and setting Viewport.On on a viewport created in the same commit crashes it intermittently —
+/// and setting Viewport.On on a viewport created in the same commit crashes it intermittently -
 /// at the commit, or at a later layout switch in the same commit. Changing how the bridge commits
 /// was tested and does not help, so the only guard is the pattern: switch layouts in a commit of
 /// their own, create viewports without switching, and turn them on in a later commit with their
@@ -78,7 +78,7 @@ internal static class SheetTools
           + "model space; scale (\"1/4\\\" = 1'-0\\\"\", \"1:48\", or a factor such as 0.0208333) or viewHeight; "
           + "width/height on the sheet (default: the view's size x scale; with a view, both sizes and no scale, "
           + "the view is fitted); locked (default true); layer; annotationScale}; restoreLayout (default false). "
-          + "Returns the handles and each viewport's state read back from the drawing. Undo: NOT one step — "
+          + "Returns the handles and each viewport's state read back from the drawing. Undo: NOT one step - "
           + "one Ctrl+Z per commit the reply lists under 'commits' (up to four); to take viewports back, erase "
           + "the returned handles with delete_entities.",
             mutating: true,
@@ -313,7 +313,7 @@ internal static class SheetTools
     private static void RegisterSetPageSetup()
     {
         Router.Register("set_page_setup",
-            "Set the plot configuration (page setup) of one or more layouts — what plot_layouts_to_pdf uses. "
+            "Set the plot configuration (page setup) of one or more layouts - what plot_layouts_to_pdf uses. "
           + "Only the arguments you pass change; the reply shows each layout's settings before and after. "
           + "Templates often carry surprises (an Arch D setup with a 90 degree rotation and an offset origin), "
           + "so read 'before' and pass rotation and centered/origin explicitly. Args: layout or layouts; "
@@ -704,7 +704,7 @@ internal static class SheetTools
 
         Router.Register("set_field_text",
             "Replace the contents of MText, single-line text or attributes with a field expression and evaluate "
-          + "it — how title blocks get live values. The expression is ordinary text with field codes in it, "
+          + "it - how title blocks get live values. The expression is ordinary text with field codes in it, "
           + "e.g. \"%<\\AcVar CustomDP.ProjectName>%\" (a custom drawing property, see set_drawing_properties), "
           + "\"SHEET %<\\AcVar CustomDP.SheetNo>%\", or MText formatting around several fields. Any field already "
           + "on the object is removed first. Args: handle and field, or items: [{handle, field}] to set many in "

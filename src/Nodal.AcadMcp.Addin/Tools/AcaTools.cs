@@ -62,7 +62,7 @@ namespace Nodal.AcadMcp.Addin.Tools;
 /// JIT SAFETY. Every handler registered here is wrapped by <see cref="Reg"/>, which calls
 /// <see cref="AcaSupport.Require"/> before touching the implementation. The implementations that
 /// name Aec types are separate, [MethodImpl(NoInlining)] methods, so the JIT never has to resolve
-/// an Aec type reference on a box where ACA is absent — it only ever resolves their signatures,
+/// an Aec type reference on a box where ACA is absent - it only ever resolves their signatures,
 /// which are (JsonElement) -> Task&lt;object?&gt;.
 ///
 /// NOT IMPLEMENTED / DIVERGENCES FROM THE BRIEF (API could not be confirmed from the declared API surface):
@@ -175,7 +175,7 @@ internal static class AcaTools
         return v;
     }
 
-    /// <summary>Sort by a typed key, then project — anonymous types cannot be ordered by a lambda key.</summary>
+    /// <summary>Sort by a typed key, then project - anonymous types cannot be ordered by a lambda key.</summary>
     private static object Page(List<(string Key, object Data)> rows, int offset, int limit)
     {
         var ordered = rows.OrderBy(r => r.Key, StringComparer.OrdinalIgnoreCase)
@@ -360,7 +360,7 @@ internal static class AcaTools
         catch { return null; }
     }
 
-    /// <summary>Handle of whatever a Geo is anchored to — for an opening, its host wall.</summary>
+    /// <summary>Handle of whatever a Geo is anchored to - for an opening, its host wall.</summary>
     private static string? HostHandle(AcadContext ctx, AecGeo geo)
     {
         try
@@ -577,7 +577,7 @@ internal static class AcaTools
         useJustificationLineForCleanups = TryB(() => w.UseJustificationLineForCleanups),
         startingEndcapStyle = TryS(() => w.StartingEndcapStyleName),
         endingEndcapStyle = TryS(() => w.EndingEndcapStyleName),
-        // WallSide has only Left and Right — there is no WallSide.Center in AecArchMgd.
+        // WallSide has only Left and Right - there is no WallSide.Center in AecArchMgd.
         areaLeftGross = TryD(() => w.Area(AecWallSide.Left, false)),
         areaLeftNet = TryD(() => w.Area(AecWallSide.Left, true)),
         areaRightGross = TryD(() => w.Area(AecWallSide.Right, false)),
@@ -1140,7 +1140,7 @@ internal static class AcaTools
             {
                 throw new AcadMcpException("add_failed",
                     $"Could not attach '{defName}' to this object.",
-                    ex.Message + " — the definition's AppliesTo filter may exclude this object type.");
+                    ex.Message + " - the definition's AppliesTo filter may exclude this object type.");
             }
         }
 

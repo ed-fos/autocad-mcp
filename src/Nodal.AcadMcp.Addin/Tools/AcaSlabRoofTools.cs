@@ -8,7 +8,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 
 // AutoCAD Architecture types are referenced ONLY through explicit aliases, and only inside #if ACA
-// — same rule as AcaTools.cs. 'Entity', 'DBObject', 'Dictionary' and 'Profile' all collide between
+// - same rule as AcaTools.cs. 'Entity', 'DBObject', 'Dictionary' and 'Profile' all collide between
 // Autodesk.Aec.*, Autodesk.AutoCAD.DatabaseServices and System, and on a vanilla AutoCAD box these
 // assemblies do not exist, so nothing outside the guarded region may name them.
 #if ACA
@@ -42,15 +42,15 @@ namespace Nodal.AcadMcp.Addin.Tools;
 ///
 /// ROLLBACK GUARD. Every creation/edit handler runs inside Acad.Write, whose transaction is only
 /// committed when the handler returns normally (an escaping exception disposes the transaction
-/// un-committed, which aborts it). Each one therefore validates the object it built — IsValid, and
-/// for roofs a non-zero body count — and throws rather than commit a malformed AEC object. A failed
+/// un-committed, which aborts it). Each one therefore validates the object it built - IsValid, and
+/// for roofs a non-zero body count - and throws rather than commit a malformed AEC object. A failed
 /// call leaves the drawing byte-for-byte unchanged.
 ///
 /// API NOTES / DIVERGENCES (everything below follows the declared API surface):
 ///  * SlabBase.Thickness is a METHOD (Double Thickness(Double)), not a settable property. The
 ///    settable instance thickness is BaseThickness; the realised thickness reported here is
 ///    |ExteriorFaceOffset - InteriorFaceOffset|. If the slab's style has UseThickness set, the
-///    style's DefaultThickness wins over BaseThickness — create_slab reports that as
+///    style's DefaultThickness wins over BaseThickness - create_slab reports that as
 ///    styleOverridesThickness.
 ///  * Slab/RoofSlab "overhang" is not a property of the slab. It is the per-edge offset
 ///    (SlabBase.SetEdgeOffsetAt / GetEdgeOffsetAt) plus SlabEdgeStyle.Overhang on the edge style.
@@ -92,7 +92,7 @@ internal static class AcaSlabRoofTools
             mutating: true, CreateSlab);
 
         Reg("create_roof_slab",
-            "Create an AEC RoofSlab — same arguments as create_slab (style names come from the roof "
+            "Create an AEC RoofSlab - same arguments as create_slab (style names come from the roof "
             + "slab style dictionary) plus overhang, which is applied as a uniform per-edge offset "
             + "via SetEdgeOffsetAt. Use slope/slopeDegrees for the pitch. Rolled back if the "
             + "resulting slab reports itself invalid.",
@@ -194,7 +194,7 @@ internal static class AcaSlabRoofTools
 
     private static string Scope(JsonElement a) => Args.StrOpt(a, "scope", "model") ?? "model";
 
-    /// <summary>Sort by a typed key, then project — anonymous types cannot be ordered by a lambda key.</summary>
+    /// <summary>Sort by a typed key, then project - anonymous types cannot be ordered by a lambda key.</summary>
     private static object Page(List<(string Key, object Data)> rows, int offset, int limit)
     {
         var ordered = rows.OrderBy(r => r.Key, StringComparer.OrdinalIgnoreCase)
@@ -511,7 +511,7 @@ internal static class AcaSlabRoofTools
 
     /// <summary>
     /// The drawing's Standard style WITHOUT creating it. DictionarySlabStyle.GetStandardStyle
-    /// CREATES the Standard record when the drawing has none — a write, which a non-mutating
+    /// CREATES the Standard record when the drawing has none - a write, which a non-mutating
     /// listing tool must never perform (Acad.Read aborts its transaction, but ACA dictionary
     /// writes are not all transaction-scoped). Dictionary.Has/GetAt are pure lookups.
     /// </summary>
@@ -884,7 +884,7 @@ internal static class AcaSlabRoofTools
 
     /// <summary>
     /// Slab and RoofSlab share a creation path: the two classes differ only in their style
-    /// dictionary and in which edge behaviour ACA applies — every geometry member used here is
+    /// dictionary and in which edge behaviour ACA applies - every geometry member used here is
     /// declared on their common base, SlabBase.
     /// </summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -906,7 +906,7 @@ internal static class AcaSlabRoofTools
             ? StandardSlabStyle(ctx, roofSlab)
             : StyleIdByName(ctx, SlabStyleDictionary(ctx, roofSlab), styleName!, kind);
 
-        // Style first, then geometry, then append — the order the ACA object needs: an AEC entity
+        // Style first, then geometry, then append - the order the ACA object needs: an AEC entity
         // appended without a style is an invalid object.
         AecSlabBase slab = roofSlab ? new AecRoofSlab() : (AecSlabBase)new AecSlab();
         slab.SetDatabaseDefaults(ctx.Db);
@@ -988,7 +988,7 @@ internal static class AcaSlabRoofTools
         var slope = SlopeOpt(a);
         if (slope.HasValue) slab.Slope = slope.Value;
 
-        // Gives every edge the style's default edge style — without this a slab's edges have no
+        // Gives every edge the style's default edge style - without this a slab's edges have no
         // style record of their own.
         try { slab.InitializeEdgeStyles(); } catch { }
 

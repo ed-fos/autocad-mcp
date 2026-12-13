@@ -5,8 +5,8 @@ public static class AcadMcpProtocol
 {
     /// <summary>
     /// Starting port. High enough to be outside the registered range and unlikely to collide.
-    /// It is only a starting point: if it is already taken — a second AutoCAD, or anything else
-    /// holding it — the bridge binds an ephemeral port instead and advertises the real one in
+    /// It is only a starting point: if it is already taken - a second AutoCAD, or anything else
+    /// holding it - the bridge binds an ephemeral port instead and advertises the real one in
     /// its instance file, so nothing depends on this number being free.
     /// </summary>
     public const int DefaultPort = 48885;
@@ -25,8 +25,8 @@ public static class AcadMcpProtocol
     /// <summary>
     /// Per-session shared secret, required on every request. The add-in mints one at bridge
     /// start and writes it to a per-user file; the server reads that file and echoes it back.
-    /// Without this, any local process — or any web page the user visits, via a CORS-simple
-    /// POST — could reach run_csharp. See SECURITY.md.
+    /// Without this, any local process - or any web page the user visits, via a CORS-simple
+    /// POST - could reach run_csharp. See SECURITY.md.
     /// </summary>
     public const string TokenHeader = "X-Nodal-Token";
 

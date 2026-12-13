@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 
-// AutoCAD Architecture types are named ONLY through explicit aliases inside #if ACA — same reason
+// AutoCAD Architecture types are named ONLY through explicit aliases inside #if ACA - same reason
 // as AcaTools: 'Entity' and 'Dictionary' collide between Autodesk.Aec.*, Autodesk.AutoCAD.* and
 // System, and on a vanilla AutoCAD box these assemblies do not exist at all.
 #if ACA
@@ -27,16 +27,16 @@ namespace Nodal.AcadMcp.Addin.Tools;
 /// <summary>
 /// AutoCAD Architecture conceptual massing: MassElement primitives and the MassGroup boolean tree.
 ///
-/// JIT SAFETY — identical contract to <see cref="AcaTools"/>. Every handler is registered through
+/// JIT SAFETY - identical contract to <see cref="AcaTools"/>. Every handler is registered through
 /// <see cref="Reg"/>, which calls <see cref="AcaSupport.Require"/> before entering an
 /// implementation. The implementations that name Aec types are separate [MethodImpl(NoInlining)]
 /// methods whose signature is only (JsonElement) -> Task&lt;object?&gt;, so a vanilla AutoCAD box
 /// never has to resolve an Aec type reference.
 ///
 /// CREATION SEQUENCE (verified against AecBaseMgd v8.9.51.0)
-///   MassElement.Create(ShapeType)                 static factory — builds the shape body
+///   MassElement.Create(ShapeType)                 static factory - builds the shape body
 ///   mass.SetDatabaseDefaults(db)                  layer / colour / linetype from the drawing
-///   mass.SetToStandard(db)                        AEC style — an AEC entity appended WITHOUT a
+///   mass.SetToStandard(db)                        AEC style - an AEC entity appended WITHOUT a
 ///                                                 style is an invalid object, so this (or an
 ///                                                 explicit StyleId) must succeed before append
 ///   mass.StyleId = <named or standard style>      belt and braces; DictionaryMassElementStyle
@@ -45,7 +45,7 @@ namespace Nodal.AcadMcp.Addin.Tools;
 ///   dimensions / Location / Rotation LAST         set on the database-resident object, the same
 ///                                                 path set_mass_element_properties uses
 /// StyleId is then re-read and must be non-null: if neither SetToStandard nor the style dictionary
-/// actually left a style on the object, it is disposed and NOT appended — a style-less AEC object
+/// actually left a style on the object, it is disposed and NOT appended - a style-less AEC object
 /// can corrupt the drawing.
 ///
 /// A mass group's boolean tree is checked for cycles before AddNode: a group that contains itself,
@@ -77,17 +77,17 @@ internal static class AcaMassTools
 
         Reg("create_mass_element",
             "Create an ACA mass element (conceptual massing primitive) as one undoable step. Args: "
-            + "shape (default Box — call list_mass_shapes), position [x,y,z] (alias 'location'), "
+            + "shape (default Box - call list_mass_shapes), position [x,y,z] (alias 'location'), "
             + "width, depth, height, radius, rise, deviation, rotation (degrees) or rotationRadians, "
             + "normal [x,y,z], style (mass element style name, default Standard), profile (profile "
-            + "definition name — required for Extrusion/Revolution and rejected for every other "
+            + "definition name - required for Extrusion/Revolution and rejected for every other "
             + "shape), layer, description, subType, "
             + "useLayerKey (bool, apply the ACA layer key instead of the current layer), "
             + "space (model|paper|current, default model).",
             mutating: true, CreateMassElement);
 
         Reg("create_mass_group",
-            "Create an ACA mass group — the boolean tree that combines mass elements into one solid — "
+            "Create an ACA mass group - the boolean tree that combines mass elements into one solid - "
             + "as one undoable step. Args: elements (array of mass element handles to add), operation "
             + "(additive|subtractive|intersect|combine, default additive, applied to every element), "
             + "position [x,y,z], supportsAnchoring (bool), layer, description, space.",
@@ -101,7 +101,7 @@ internal static class AcaMassTools
 
         Reg("remove_from_mass_group",
             "Detach mass elements from a mass group. Args: handle (mass group), elements (array of "
-            + "handles), all (bool — remove every node instead). Reports per element.",
+            + "handles), all (bool - remove every node instead). Reports per element.",
             mutating: true, RemoveFromMassGroup);
 
         Reg("list_mass_elements",
@@ -189,7 +189,7 @@ internal static class AcaMassTools
 
     private static string Scope(JsonElement a) => Args.StrOpt(a, "scope", "model") ?? "model";
 
-    /// <summary>Sort by a typed key, then project — anonymous types cannot be ordered by a lambda key.</summary>
+    /// <summary>Sort by a typed key, then project - anonymous types cannot be ordered by a lambda key.</summary>
     private static object Page(List<(string Key, object Data)> rows, int offset, int limit)
     {
         var ordered = rows.OrderBy(r => r.Key, StringComparer.OrdinalIgnoreCase)
@@ -277,7 +277,7 @@ internal static class AcaMassTools
         catch (System.Exception) { return "Unknown"; }
     }
 
-    /// <summary>Set a layer by name. The layer must already exist — creating one is EntityTools' job.</summary>
+    /// <summary>Set a layer by name. The layer must already exist - creating one is EntityTools' job.</summary>
     private static void ApplyLayer(AcadContext ctx, Entity ent, string layer)
     {
         LayerTable lt;
@@ -758,7 +758,7 @@ internal static class AcaMassTools
                 {
                     AecShape.Unknown or AecShape.Error => "Reported by ACA for an unresolved shape; not creatable.",
                     AecShape.Extrusion or AecShape.Revolution =>
-                        "Pass 'profile' — the name of a profile definition in this drawing.",
+                        "Pass 'profile' - the name of a profile definition in this drawing.",
                     AecShape.BoundaryRepresentation =>
                         "Built from an Autodesk.Aec.Modeler.Body via MassElement.SetBody; not offered by this tool.",
                     _ => "Sized with width/depth/height; curved and pitched shapes also use radius and rise.",
@@ -828,7 +828,7 @@ internal static class AcaMassTools
         if (profileName is not null && !NeedsProfile(shape))
             throw new AcadMcpException("bad_argument",
                 $"Shape '{shape}' does not take a profile.",
-                "Only Extrusion and Revolution are profile-driven — drop 'profile', or pick one of those shapes.");
+                "Only Extrusion and Revolution are profile-driven - drop 'profile', or pick one of those shapes.");
 
         var profileId = profileName is null ? ObjectId.Null : ProfileDefinitionId(ctx, profileName);
 
@@ -884,7 +884,7 @@ internal static class AcaMassTools
         else if (!standardApplied)
         {
             // No style from SetToStandard and none from the style dictionary. An AEC entity with no
-            // style is an invalid object — refuse rather than append it.
+            // style is an invalid object - refuse rather than append it.
             mass.Dispose();
             throw new AcadMcpException("style_unavailable",
                 "This drawing yielded no mass element style, so the element was not created.",
@@ -909,7 +909,7 @@ internal static class AcaMassTools
         btr.AppendEntity(mass);
         ctx.Tr.AddNewlyCreatedDBObject(mass, true);
 
-        // Geometry last, on the database-resident object — the same path set_mass_element_properties
+        // Geometry last, on the database-resident object - the same path set_mass_element_properties
         // uses, so a value that works there works here.
         var changed = new List<string>();
         var refused = new List<string>();
@@ -1004,7 +1004,7 @@ internal static class AcaMassTools
     /// <summary>
     /// Would attaching <paramref name="candidateId"/> to <paramref name="groupId"/> make the boolean
     /// tree reference itself? ACA allows a mass group to contain another mass group, so only a cycle
-    /// is refused — a cycle in a body-evaluation tree is drawing corruption, not a recoverable error.
+    /// is refused - a cycle in a body-evaluation tree is drawing corruption, not a recoverable error.
     /// Unknowable depth counts as a cycle: refusing costs the caller one node, guessing costs the DWG.
     /// </summary>
     private static bool WouldCycle(AcadContext ctx, ObjectId groupId, ObjectId candidateId, int depth)
@@ -1327,7 +1327,7 @@ internal static class AcaMassTools
             if (profileName is not null && !NeedsProfile(shape))
                 throw new AcadMcpException("bad_argument",
                     $"Shape '{shape}' does not take a profile.",
-                    "Only Extrusion and Revolution are profile-driven — drop 'profile', or pick one of those shapes.");
+                    "Only Extrusion and Revolution are profile-driven - drop 'profile', or pick one of those shapes.");
 
             var profileId = profileName is null ? ObjectId.Null : ProfileDefinitionId(ctx, profileName);
 
@@ -1351,7 +1351,7 @@ internal static class AcaMassTools
         else if (Args.StrOpt(a, "profile", null) is string profileOnly)
         {
             // 'profile' with no 'shape' used to be silently dropped. Swap the profile in place
-            // through ChangeTo(currentShape, profileId) — but only for a profile-driven shape.
+            // through ChangeTo(currentShape, profileId) - but only for a profile-driven shape.
             var currentShape = AecShape.Unknown;
             try { currentShape = mass.ShapeType; }
             catch (System.Exception) { }

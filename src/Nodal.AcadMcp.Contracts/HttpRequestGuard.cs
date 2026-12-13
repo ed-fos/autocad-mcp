@@ -55,12 +55,12 @@ public static class HttpRequestGuard
     /// status to refuse with.
     ///
     /// The four checks, in order of what they actually buy:
-    ///   1. TOKEN — the real boundary. Stops any other local process, not just a browser.
-    ///   2. HOST — must be loopback and our own port. This is what defeats DNS rebinding,
+    ///   1. TOKEN - the real boundary. Stops any other local process, not just a browser.
+    ///   2. HOST - must be loopback and our own port. This is what defeats DNS rebinding,
     ///      where an attacker domain resolves to 127.0.0.1 and would otherwise be same-origin.
-    ///   3. ORIGIN/REFERER — a browser sets one on cross-origin requests; a real MCP client
+    ///   3. ORIGIN/REFERER - a browser sets one on cross-origin requests; a real MCP client
     ///      never sends either, so presence alone is disqualifying.
-    ///   4. CONTENT-TYPE — requiring application/json makes the request non-CORS-simple, so a
+    ///   4. CONTENT-TYPE - requiring application/json makes the request non-CORS-simple, so a
     ///      browser must preflight, and the preflight fails because no CORS headers are served.
     /// </summary>
     public static int? Authorize(
@@ -146,7 +146,7 @@ public static class HttpRequestGuard
     /// <summary>
     /// Compares in time independent of how many leading characters match, so the token cannot
     /// be recovered byte by byte. Length is compared first and separately, which leaks only the
-    /// length — the token is fixed-length, so that is not a secret.
+    /// length - the token is fixed-length, so that is not a secret.
     /// </summary>
     public static bool FixedTimeEquals(string a, string b)
     {

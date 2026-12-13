@@ -18,7 +18,7 @@ namespace Nodal.AcadMcp.Addin.Tools;
 /// <summary>
 /// Compiles and runs arbitrary C# against the live drawing.
 ///
-/// Uses AutoCAD's OWN Roslyn (4.10.0.0, already loaded in-process) rather than a NuGet copy —
+/// Uses AutoCAD's OWN Roslyn (4.10.0.0, already loaded in-process) rather than a NuGet copy -
 /// a second version of Microsoft.CodeAnalysis in the same process is a guaranteed conflict.
 /// AutoCAD ships Microsoft.CodeAnalysis(.CSharp) but NOT CSharp.Scripting, so this drives the
 /// compiler directly instead of using CSharpScript.
@@ -33,10 +33,10 @@ internal static class CSharpBridge
         Router.Register("run_csharp",
             "Compile and execute C# against the live drawing and RETURN ITS VALUE. "
           + "READ THIS FIRST: this is arbitrary code execution with no sandbox whatsoever. The "
-          + "snippet runs in-process with AutoCAD's full privileges — it can read, overwrite or "
+          + "snippet runs in-process with AutoCAD's full privileges - it can read, overwrite or "
           + "delete any file this Windows account can reach, start processes, and change or "
           + "destroy anything in the open drawing. Nothing is filtered or reviewed before it runs. "
-          + "Mechanics: pass 'code' — the BODY of a method with signature "
+          + "Mechanics: pass 'code' - the BODY of a method with signature "
           + "(Document doc, Database db, Transaction tr, Editor ed), so use 'return <expr>;' to "
           + "produce a value. Those four names are taken: 'var doc = ...' is error CS0136. "
           + "Optional 'prelude': helper code (local functions, shared variables) compiled into "
@@ -66,8 +66,8 @@ internal static class CSharpBridge
           + "become handle strings, Point3d/Vector3d become [x,y,z], collections become arrays, "
           + "anything else becomes its ToString(). Undo: the DRAWING edits made through the "
           + "supplied transaction are one undo step, but anything the snippet does outside that "
-          + "transaction — files, processes, system variables — is not undoable at all. "
-          + "PAPER-SPACE VIEWPORTS — two AutoCAD 2027 failures that lose all unsaved work, both "
+          + "transaction - files, processes, system variables - is not undoable at all. "
+          + "PAPER-SPACE VIEWPORTS - two AutoCAD 2027 failures that lose all unsaved work, both "
           + "reproduced through this tool: (1) HANG: making a layout current "
           + "(LayoutManager.CurrentLayout) in the same call that erased viewports which already "
           + "existed on that layout spins AutoCAD forever. (2) CRASH: setting Viewport.On = true "
@@ -304,7 +304,7 @@ internal static class CSharpBridge
 
     /// <summary>
     /// Reference every assembly already loaded in the process. That automatically covers
-    /// acdbmgd/acmgd/accoremgd, every Aec* assembly ACA has loaded, and the BCL — with exactly
+    /// acdbmgd/acmgd/accoremgd, every Aec* assembly ACA has loaded, and the BCL - with exactly
     /// the versions AutoCAD is actually running, so a snippet can never bind to a different one.
     /// </summary>
     private static List<MetadataReference> BuildReferences()
@@ -328,7 +328,7 @@ internal static class CSharpBridge
 
         // The Aec assemblies may not be loaded yet when a snippet first needs them (they load
         // lazily, on first use of an ACA tool). Reference them straight off disk so ACA types are
-        // always available. Paths already seen above are skipped, so nothing is referenced twice —
+        // always available. Paths already seen above are skipped, so nothing is referenced twice -
         // a duplicate reference would make every ACA type ambiguous.
         foreach (var dir in new[]
                  {
@@ -349,7 +349,7 @@ internal static class CSharpBridge
         return refs;
     }
 
-    /// <summary>Directory acdbmgd was loaded from — i.e. the live AutoCAD install.</summary>
+    /// <summary>Directory acdbmgd was loaded from - i.e. the live AutoCAD install.</summary>
     private static string AcadDirectory
     {
         get

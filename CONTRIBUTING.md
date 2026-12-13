@@ -20,7 +20,7 @@ project and I would rather be clear than polite:
 - The tests in `tests/Nodal.AcadMcp.Tests/HttpRequestGuardTests.cs` are the contract. If a
   change makes one fail, the change is wrong until proven otherwise.
 - Do not weaken the token, `Host`, `Origin` or `Content-Type` checks for convenience. Read
-  [SECURITY.md](SECURITY.md) first — each one is there for a specific, named attack.
+  [SECURITY.md](SECURITY.md) first - each one is there for a specific, named attack.
 - New tools that execute caller-supplied code must declare `UndoKind.ToolDefined` or
   `UndoKind.NotUndoable`. Advertising something as a single Ctrl+Z when it is not is the kind
   of bug that costs someone a drawing.
@@ -31,8 +31,8 @@ project and I would rather be clear than polite:
   which marshal via `Application.Idle`. Calling the AutoCAD API from a worker thread is an
   immediate hard crash, not a race you will notice in testing.
 - `Acad.Write` locks the document and commits once, which is what makes a tool one undo step.
-  If you cannot use it — as `run_lisp` and `send_command` cannot, because LISP and commands
-  drive their own transactions — say so in the tool's undo classification.
+  If you cannot use it - as `run_lisp` and `send_command` cannot, because LISP and commands
+  drive their own transactions - say so in the tool's undo classification.
 - Dispose what you own, and nothing AutoCAD owns.
 
 ### Describing tools
@@ -45,7 +45,7 @@ contract.
 ### ACA API notes
 
 Several ACA modules carry long comments recording what the declared API surface does and does
-not support — which creation sequences are verified, which members are ambiguous, and why
+not support - which creation sequences are verified, which members are ambiguous, and why
 certain features are not implemented. Keep those current. They are the most valuable
 documentation in the repository, and they exist because this API is thinly documented.
 

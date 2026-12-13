@@ -7,7 +7,7 @@ namespace Nodal.AcadMcp.Tests;
 /// <summary>
 /// The arithmetic behind the sheet tools. A wrong answer here does not fail loudly: it puts a
 /// viewport at the wrong scale, crops a preview to the wrong part of the sheet, or overwrites the
-/// wrong PDF — so each rule is pinned down here, away from AutoCAD.
+/// wrong PDF - so each rule is pinned down here, away from AutoCAD.
 /// </summary>
 public class SheetMathTests
 {

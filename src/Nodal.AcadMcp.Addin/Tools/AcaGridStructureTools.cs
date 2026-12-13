@@ -102,23 +102,23 @@ internal static class AcaGridStructureTools
     {
         Reg("create_column_grid",
             "Create an AEC structural column grid (AecsDbColumnGrid) in model space. X/Y bays are "
-            + "either uniform — 'xBays' (count) with 'xSpacing', same for y — or explicitly "
+            + "either uniform - 'xBays' (count) with 'xSpacing', same for y - or explicitly "
             + "non-uniform via 'xSpacings' / 'ySpacings' (arrays of bay widths, laid out as grid "
             + "lines at the running total, so [20,20,30] gives lines at 0, 20, 40, 70). Optional: "
             + "'origin' [x,y,z] (default 0,0,0), 'rotation' (degrees) or 'rotationRadians', 'normal' "
             + "[x,y,z], 'xAxisLength'/'yAxisLength' overrides, 'xStartOffset'/'xEndOffset' and the y "
             + "equivalents, 'layer', 'space' (model|paper|current|<layout name>, default current). "
-            + "Rectangular only — see the module notes for radial/custom. One undo step.",
+            + "Rectangular only - see the module notes for radial/custom. One undo step.",
             mutating: true, CreateColumnGrid);
 
         Reg("create_layout_grid_2d",
-            "Create a generic AEC 2d layout grid (AecDbLayoutGrid2d) — the anchoring host used to "
+            "Create a generic AEC 2d layout grid (AecDbLayoutGrid2d) - the anchoring host used to "
             + "array objects on a rectangular grid. Identical arguments to create_column_grid; the "
             + "difference is the object class, so this one carries no column-grid labelling data.",
             mutating: true, CreateLayoutGrid2d);
 
         Reg("create_layout_curve",
-            "Create an AEC layout curve (AecDbLayoutCurve) along an existing curve entity — the "
+            "Create an AEC layout curve (AecDbLayoutCurve) along an existing curve entity - the "
             + "anchoring host used to array objects along a line, arc or polyline. Required: "
             + "'curveHandle'. Optional: 'layoutMode' (Manual|Repeat|SpaceOut, default Repeat), "
             + "'spacing', 'startOffset', 'endOffset', 'positions' (array of node positions along the "
@@ -230,7 +230,7 @@ internal static class AcaGridStructureTools
             $"'{argName}' must be one of: {string.Join(", ", Enum.GetNames(typeof(T)))}; got '{value}'.");
     }
 
-    /// <summary>Sort by a typed key, then project — anonymous types cannot be ordered by a lambda key.</summary>
+    /// <summary>Sort by a typed key, then project - anonymous types cannot be ordered by a lambda key.</summary>
     private static object Page(List<(string Key, object Data)> rows, int offset, int limit)
     {
         var ordered = rows.OrderBy(r => r.Key, StringComparer.OrdinalIgnoreCase)
@@ -528,7 +528,7 @@ internal static class AcaGridStructureTools
 
     /// <summary>
     /// Drive a manual axis to exactly the requested set of lines: append what is missing, then drop
-    /// whatever the fresh grid brought with it that was not asked for. Removal is best-effort —
+    /// whatever the fresh grid brought with it that was not asked for. Removal is best-effort -
     /// a grid that refuses to drop its last line is still a valid grid.
     /// </summary>
     private static void SyncManualAxis(double[] existing, double[] wanted,
@@ -677,7 +677,7 @@ internal static class AcaGridStructureTools
 
         if (mode == AecCurveLayoutMode.Manual && positions.Length == 0)
             throw new AcadMcpException("bad_argument",
-                "layoutMode 'Manual' needs 'positions' — an array of node positions along the curve.");
+                "layoutMode 'Manual' needs 'positions' - an array of node positions along the curve.");
 
         if (mode != AecCurveLayoutMode.Manual && !hasSpacing)
             throw new AcadMcpException("bad_argument",
@@ -1131,7 +1131,7 @@ internal static class AcaGridStructureTools
     /// not yet own, and this module cannot prove from the declared API surface that reading it on a
     /// grid that was never converted has no lazy-initialising side effect. Inside Acad.Read that
     /// would not matter (the transaction aborts), but the creation path commits, so a freshly
-    /// appended grid is never asked for it — and its enhanced data would be all defaults anyway.
+    /// appended grid is never asked for it - and its enhanced data would be all defaults anyway.
     /// </param>
     private static object Grid2dInfo(AcadContext ctx, AecLayoutGrid2d grid, string typeName,
                                      bool includeNodes, bool includeEnhanced = true)
@@ -1299,7 +1299,7 @@ internal static class AcaGridStructureTools
 
         var rows = new List<(string Key, object Data)>();
 
-        // ColumnGrid derives from LayoutGrid2d, so it is excluded here — list_column_grids owns it.
+        // ColumnGrid derives from LayoutGrid2d, so it is excluded here - list_column_grids owns it.
         foreach (var obj in Collect(ctx, a,
                      o => (o is AecLayoutGrid2d && o is not AecsColumnGrid)
                           || o is AecLayoutGrid3d

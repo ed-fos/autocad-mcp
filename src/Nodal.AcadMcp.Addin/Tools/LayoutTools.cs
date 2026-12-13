@@ -8,7 +8,7 @@ using Autodesk.AutoCAD.EditorInput;
 namespace Nodal.AcadMcp.Addin.Tools;
 
 /// <summary>
-/// Paper space: layouts, their plot configuration, the viewports inside them — plus AutoCAD's
+/// Paper space: layouts, their plot configuration, the viewports inside them - plus AutoCAD's
 /// own native selection engine (ssget) exposed as a query tool.
 /// </summary>
 internal static class LayoutTools
@@ -34,7 +34,7 @@ internal static class LayoutTools
     {
         Router.Register("list_layouts",
             "Every layout tab (including Model) with tab order, plot configuration and entity count. " +
-            "Args: includeModel (default true), includeCounts (default true — set false to skip the " +
+            "Args: includeModel (default true), includeCounts (default true - set false to skip the " +
             "per-block entity walk on a very large drawing), limit (default 500), offset (default 0).",
             mutating: false,
             e => Acad.Read<object?>(ctx =>
@@ -78,8 +78,8 @@ internal static class LayoutTools
     {
         Router.Register("get_layout",
             "One layout in full, with its viewports (centre, size, view centre, scale, lock state, " +
-            "frozen layers). Args: name (optional — defaults to the current layout), " +
-            "includeFrozenLayers (default true), resolveMediaName (default false — asks the plot " +
+            "frozen layers). Args: name (optional - defaults to the current layout), " +
+            "includeFrozenLayers (default true), resolveMediaName (default false - asks the plot " +
             "device for the human paper name, which can be slow), limit/offset page the viewports.",
             mutating: false,
             e => Acad.Read<object?>(ctx =>
@@ -262,7 +262,7 @@ internal static class LayoutTools
                     throw new AcadMcpException("last_layout",
                         $"'{name}' is the only paper layout; AutoCAD requires at least one.");
 
-                // Snapshot before the object is erased — nothing may touch 'layout' after this point.
+                // Snapshot before the object is erased - nothing may touch 'layout' after this point.
                 var deleted = new
                 {
                     name = layout.LayoutName,
@@ -289,11 +289,11 @@ internal static class LayoutTools
     {
         Router.Register("select_entities",
             "Run AutoCAD's own selection engine (ssget \"X\") over the whole drawing and return the " +
-            "matching handles — far faster than walking a block. Args: types (DXF names, e.g. " +
+            "matching handles - far faster than walking a block. Args: types (DXF names, e.g. " +
             "[\"LINE\",\"LWPOLYLINE\"], wildcards allowed), layers (names, wildcards allowed), " +
             "colors (ACI indices, OR-ed), layout (name; 'Model' for model space), blocks (block " +
             "names for INSERTs), filter (raw DXF pairs as [[code, value], ...] merged in last), " +
-            "includeDetails (default true — opens each returned entity for layer/colour), " +
+            "includeDetails (default true - opens each returned entity for layer/colour), " +
             "limit (default 500), offset (default 0). Frozen and off layers are included.",
             mutating: false,
             e => Acad.Read<object?>(ctx =>
@@ -349,7 +349,7 @@ internal static class LayoutTools
                         "Could not read the current selection.", ex.ErrorStatus.ToString());
                 }
 
-                // PromptStatus.Error simply means "nothing is selected" here — not a failure.
+                // PromptStatus.Error simply means "nothing is selected" here - not a failure.
                 var ids = res.Status == PromptStatus.OK && res.Value is not null
                     ? res.Value.GetObjectIds()
                     : Array.Empty<ObjectId>();
@@ -384,7 +384,7 @@ internal static class LayoutTools
         if (layers.Length > 0)
             values.Add(new TypedValue(8, string.Join(",", layers)));
 
-        // DXF 62 is numeric, so a comma list does not work — several colours need an explicit OR group.
+        // DXF 62 is numeric, so a comma list does not work - several colours need an explicit OR group.
         var colors = IntArrayOpt(e, "colors");
         if (colors.Length == 0 && e.ValueKind == JsonValueKind.Object &&
             e.TryGetProperty("color", out var c) && c.ValueKind == JsonValueKind.Number)
@@ -719,7 +719,7 @@ internal static class LayoutTools
                     space = SpaceName(ctx, ent.BlockId, spaceCache);
                 }
             }
-            catch (System.Exception) { /* erased or unreadable — handle is still worth returning */ }
+            catch (System.Exception) { /* erased or unreadable - handle is still worth returning */ }
         }
 
         return new
@@ -847,7 +847,7 @@ internal static class LayoutTools
     }
 
     /// <summary>
-    /// Ordering key carried alongside the payload — the payload is an anonymous type, so the
+    /// Ordering key carried alongside the payload - the payload is an anonymous type, so the
     /// compiler cannot infer a key selector over it.
     /// </summary>
     private static string SortKey(int order, string name) =>
