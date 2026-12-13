@@ -1,9 +1,12 @@
 # Nodal.AcadMcp
 
-An MCP server that lets a language model drive **AutoCAD 2027** and **AutoCAD Architecture** —
-159 tools covering entities, blocks, annotation, drafting symbols and checks, layouts, sheets and PDF plotting, 3D solids, and
-the full ACA object model: walls, doors, windows, spaces, slabs, roofs, mass elements, column
-grids, structural members, curtain walls, stairs, railings, and generated sections and elevations.
+An MCP server that lets a language model drive **AutoCAD 2027**, **AutoCAD Architecture** and
+**Civil 3D**: 185 tools covering entities, blocks and block authoring, annotation, drafting
+symbols and checks, layouts, sheets and PDF plotting, 3D solids and render materials, and the full
+ACA object model: walls, doors, windows, spaces, slabs, roofs, mass elements, column grids,
+structural members, curtain walls, stairs, railings, and generated sections and elevations. In
+Civil 3D it adds surfaces, alignments, profiles and COGO points, and it reads Autodesk Vehicle
+Tracking's objects wherever that is installed.
 
 > **Status: alpha.** This is one person's tool, shared in case it is useful to someone else. I
 > use it daily on my own drawings; it has rough edges and there is no support promise.
@@ -46,9 +49,9 @@ This exists because it covers ground the first-party server does not:
 
 | | Autodesk's MCP | Nodal.AcadMcp |
 |---|---|---|
-| Tools | 9 | 159 |
-| AutoCAD Architecture | none | 79 tools across walls, doors, windows, spaces, slabs, roofs, masses, grids, members, assemblies, sections |
-| 3D solids | no | 15 tools (primitives, booleans, extrude/revolve/loft/sweep, slice) |
+| Tools | 9 | 185 |
+| AutoCAD Architecture | none | 80 tools across walls, doors, windows, spaces, slabs, roofs, masses, grids, members, assemblies, sections |
+| 3D solids | no | 16 tools (primitives, booleans, extrude/revolve/loft/sweep, slice, interference) |
 | Escape hatches | no | `run_csharp`, `run_lisp`, `send_command` |
 | Supported | yes, by Autodesk | no |
 | Signed | yes | no |
@@ -59,10 +62,17 @@ If you work in ACA, that second row is the entire reason this repository exists.
 
 ## Requirements
 
-- **AutoCAD 2027** (R26.0). Not 2026 or earlier — see [Supported versions](#supported-versions).
-- **AutoCAD Architecture 2027** for the 79 ACA tools. Everything else works on vanilla AutoCAD;
+- **AutoCAD 2027** (R26.0). Not 2026 or earlier: see [Supported versions](#supported-versions).
+- **AutoCAD Architecture 2027** for the 80 ACA tools. Everything else works on vanilla AutoCAD;
   the ACA tools stay visible and return `aca_unavailable` rather than disappearing.
-- Windows x64.
+- **Civil 3D 2027** for the 14 Civil 3D tools, which answer `civil_unavailable` elsewhere. Civil
+  3D carries the AEC object model, so the ACA tools load there too, but they are tested and
+  supported only in AutoCAD Architecture.
+- **Autodesk Vehicle Tracking 2027**, optional, for its two read-only tools. It loads into any of
+  the three products.
+- Windows x64. AutoCAD for Mac has no .NET API and AutoCAD Architecture and Civil 3D are
+  Windows-only, so there is no macOS version
+  ([#2](https://github.com/ed-fos/autocad-mcp/issues/2)).
 - **Installing from a release needs nothing else** — the server in the zip is self-contained.
 - **Building from source** needs the **.NET 10 SDK**. Note that a `dotnet` on your `PATH` is
   often the runtime-only install with no SDK at all; `deploy.ps1` probes for a real 10.x SDK
@@ -123,6 +133,10 @@ stops, whichever button or command did it. `NODALMCP` opens it from the command 
 
 If you genuinely want the bridge up on every start, put `NODALMCPSTART` in your `acaddoc.lsp`.
 
+The panel and the commands are the same in AutoCAD, AutoCAD Architecture and Civil 3D:
+
+![The Nodal MCP panel on Civil 3D's Add-ins tab](docs/images/civil3d-ribbon.png)
+
 ### 2. Point your MCP client at the server
 
 Claude Desktop (`claude_desktop_config.json`) or Claude Code (`.mcp.json`):
@@ -166,6 +180,9 @@ cache that, so you may need to reconnect the server or restart the client to see
 | Server is in `.mcp.json` but no AutoCAD tools appear in Claude Code | Claude Code starts a server from a project's `.mcp.json` only once you approve it for that folder, and a session opened in any other folder never sees it. It is the most common reason an agent ends up without the tools. Register it for every folder instead, `claude mcp add --scope user nodal-acad -- "C:\Users\YOU\AppData\Local\Nodal.AcadMcp\server\Nodal.AcadMcp.Server.exe"`, remove the project entry so the two do not shadow each other, and start a new session. Until then, use `Nodal.AcadMcp.Server.exe call` or the [raw HTTP fallback](#raw-http-fallback). |
 | `403` / "session token is stale" | The bridge restarted. Retry; the server re-reads the token per request. |
 | ACA tools return `aca_unavailable` | Either ACA is not loaded in this session, or the add-in was built on a machine without ACA installed. |
+| Civil 3D tools return `civil_unavailable` | This is not Civil 3D, or the add-in was built on a machine without Civil 3D installed. |
+| A call answers `blocked_by_dialog` | AutoCAD is showing a modal dialog, one a command opened or an alert, and runs no tool until it closes. The error names the dialog and quotes its text and buttons. Answer it yourself, or let the agent call `dismiss_dialog`, which presses its Cancel. Up to 0.3.2 the call waited behind the dialog until it timed out ([#3](https://github.com/ed-fos/autocad-mcp/issues/3)). |
+| A 2D section or elevation is out of date | Have the agent call `refresh_section`. It updates the results in place, with no dialog. The **Regenerate** command opens the Generate Section/Elevation dialog. |
 
 ### Raw HTTP fallback
 
@@ -232,7 +249,7 @@ holds the call open; give the client a timeout you can live with.
 
 ```
 MCP client  ──stdio──▶  Nodal.AcadMcp.Server.exe  ──HTTP/loopback──▶  add-in inside acad.exe
-                        (thin proxy, owns no                          (owns all 159 tools,
+                        (thin proxy, owns no                          (owns all 185 tools,
                          tool definitions)                             marshals to main thread)
 ```
 
@@ -281,7 +298,7 @@ undone will try it speculatively on a live drawing.
 
 ## Tool catalog
 
-**Plain AutoCAD: 80 tools**
+**Plain AutoCAD: 91 tools**
 
 | Group | Tools |
 |---|---|
@@ -289,14 +306,16 @@ undone will try it speculatively on a live drawing.
 | Workflow verification (3) | `checkpoint_drawing` `export_drawing_preview` `validate_model` |
 | Drafting (6) | `create_projection_symbol` `create_slope_symbol` `create_center_mark` `create_centerline` `check_drafting` `read_pdf_page` |
 | Entities (15) | `create_line` `create_polyline` `create_circle` `create_arc` `create_point` `create_text` `create_mtext` `query_entities` `get_entity` `modify_entity` `move_entities` `copy_entities` `rotate_entities` `scale_entities` `delete_entities` |
-| Blocks (6) | `list_blocks` `get_block_definition` `insert_block` `list_block_references` `set_block_attributes` `list_xrefs` |
+| Blocks (10) | `list_blocks` `get_block_definition` `insert_block` `list_block_references` `set_block_attributes` `list_xrefs` `create_block` `check_block` `create_wipeout` `set_draw_order` |
 | Annotation (7) | `extract_text` `create_dimension` `create_mleader` `list_dimensions` `list_leaders` `list_hatches` `list_tables` |
 | Layouts & selection (8) | `list_layouts` `get_layout` `create_layout` `delete_layout` `set_current_layout` `list_viewports` `select_entities` `get_current_selection` |
 | Sheets & plotting (7) | `create_viewport` `set_page_setup` `get_drawing_properties` `set_drawing_properties` `set_field_text` `plot_layouts_to_pdf` `plot_preview` |
-| 3D solids (15) | `create_box` `create_cylinder` `create_sphere` `create_cone` `create_wedge` `create_torus` `create_pyramid` `extrude_profile` `revolve_profile` `sweep_profile` `loft_profiles` `boolean_solids` `slice_solid` `list_solids` `get_solid_properties` |
-| Escape hatches (10) | `run_csharp` `run_lisp` `send_command` `cancel_command` `get_system_variable` `set_system_variable` `list_system_variables` `zoom_extents` `zoom_to_entities` `regen` |
+| 3D solids (16) | `create_box` `create_cylinder` `create_sphere` `create_cone` `create_wedge` `create_torus` `create_pyramid` `extrude_profile` `revolve_profile` `sweep_profile` `loft_profiles` `boolean_solids` `slice_solid` `list_solids` `get_solid_properties` `check_interference` |
+| Materials (3) | `create_material` `list_materials` `set_material` |
+| Escape hatches (11) | `run_csharp` `run_lisp` `send_command` `cancel_command` `dismiss_dialog` `get_system_variable` `set_system_variable` `list_system_variables` `zoom_extents` `zoom_to_entities` `regen` |
+| Vehicle Tracking (2) | `vehicle_tracking_status` `list_vehicle_tracking_objects` |
 
-**AutoCAD Architecture: 79 tools**
+**AutoCAD Architecture: 80 tools**
 
 | Group | Tools |
 |---|---|
@@ -307,8 +326,21 @@ undone will try it speculatively on a live drawing.
 | Mass modelling (8) | `create_mass_element` `create_mass_group` `add_to_mass_group` `remove_from_mass_group` `set_mass_element_properties` `list_mass_elements` `list_mass_groups` `list_mass_shapes` |
 | Grids & structure (10) | `create_column_grid` `create_layout_grid_2d` `create_layout_curve` `create_member` `set_member_properties` `list_column_grids` `list_layout_grids` `list_members` `list_member_styles` `list_member_node_shapes` |
 | Assemblies (17) | `create_curtain_wall` `get_curtain_wall` `create_window_assembly` `get_window_assembly` `create_railing` `get_railing` `get_stair` `list_curtain_walls` `list_curtain_wall_styles` `list_curtain_wall_units` `list_curtain_wall_unit_styles` `list_window_assemblies` `list_window_assembly_styles` `list_railings` `list_railing_styles` `list_stairs` `list_stair_styles` |
-| Sections & elevations (2) | `create_section` `create_elevation` |
+| Sections & elevations (3) | `create_section` `create_elevation` `refresh_section` |
 | Fabrication & project options (7) | `clone_aec_style` `boolean_mass_elements` `create_member_profile` `create_mitered_member_path` `create_mvblock_from_solids` `edit_slab_openings` `create_project_construct` |
+
+**Civil 3D: 14 tools**
+
+| Group | Tools |
+|---|---|
+| Session & styles (2) | `civil_status` `list_civil_styles` |
+| Surfaces (4) | `list_surfaces` `create_tin_surface` `add_surface_points` `get_surface_elevations` |
+| Alignments & profiles (6) | `list_alignments` `create_alignment` `convert_alignment_stations` `list_profiles` `create_surface_profile` `get_profile_elevations` |
+| COGO points (2) | `list_cogo_points` `create_cogo_points` |
+
+Vehicle Tracking has no programming interface: its swept paths, parking rows and junctions are made
+with its own commands, which ask for picks on screen. The two tools report what it has drawn, and
+the drawing tools prepare the kerbs, lane edges and outlines it needs.
 
 Arguments are documented in each tool's own description, which is what the model reads — names,
 types, units, defaults and which arguments are mutually exclusive.
@@ -318,17 +350,20 @@ the active drawing's identity. Transactional authoring tools store operation rec
 retries. See the [ACA modeling skill](skills/aca-modeling/SKILL.md), [API lessons](docs/aca-api-lessons.md),
 and [native regression suite](tests/integration/README.md). For 2D drafting and sheet production
 through `run_csharp` (annotative objects, viewports, title blocks, plotting), see the
-[drafting lessons](docs/drafting-lessons.md).
+[drafting lessons](docs/drafting-lessons.md). For 2D blocks, dynamic blocks, 3D content,
+materials, levels of detail and multi-view blocks, see the
+[block authoring lessons](docs/block-authoring-lessons.md) and the
+[multi-view block skill](skills/aca-mvblock/SKILL.md).
 
-> **Note on context cost.** Loading all 159 tool descriptions consumes substantial context.
-> That is a real cost and there is currently no filtering mechanism. If you never touch ACA,
-> that is most of the budget spent on tools you will not call.
+> **Note on context cost.** Loading all 185 tool descriptions consumes substantial context.
+> That is a real cost and there is currently no filtering mechanism. If you never touch ACA or
+> Civil 3D, that is most of the budget spent on tools you will not call.
 
 ---
 
 ## Supported versions
 
-AutoCAD 2027 only, and this is a hard gate in three places at once: the `net10.0-windows`
+AutoCAD 2027 only (and AutoCAD Architecture and Civil 3D 2027), and this is a hard gate in three places at once: the `net10.0-windows`
 target framework, the `AutoCAD.NET` 26.0.0 package, and `SeriesMin/Max="R26.0"` in the bundle
 manifest. AutoCAD 2026 and earlier run on .NET 8, so supporting them is a retarget rather than
 a version bump.
@@ -339,9 +374,9 @@ version.
 
 ### Installed somewhere non-standard?
 
-The ACA and Roslyn references are found by probing `C:\Program Files\Autodesk\AutoCAD 2027`.
-If AutoCAD lives elsewhere, pass it explicitly or the ACA tools and `run_csharp` are silently
-compiled out:
+The ACA, Civil 3D and Roslyn references are found by probing `C:\Program Files\Autodesk\AutoCAD 2027`
+(its `ACA` and `C3D` folders). If AutoCAD lives elsewhere, pass it explicitly or the ACA tools,
+the Civil 3D tools and `run_csharp` are silently compiled out:
 
 ```bash
 dotnet build -p:AcadInstallDir="D:\Autodesk\AutoCAD 2027"
@@ -361,11 +396,12 @@ including a CI runner with no AutoCAD installed. They cover the admission contro
 the code-execution tools; if you touch `HttpRequestGuard`, those tests are the contract.
 
 The add-in compiles without AutoCAD installed, because the core API comes from the
-`AutoCAD.NET` NuGet package. What it cannot do on such a machine is compile the **ACA tools**
-or **`run_csharp`**: those references are probed from the AutoCAD install directory and are
-compiled out when absent. So a CI build of the add-in is a genuine syntax and type check of
-the non-ACA half, and proves nothing about the other 79 tools, which is exactly how the CI
-workflow describes it.
+`AutoCAD.NET` NuGet package. What it cannot do on such a machine is compile the **ACA tools**,
+the **Civil 3D tools** or **`run_csharp`**: those references are probed from the AutoCAD install
+directory and are compiled out when absent. So a CI build of the add-in is a genuine syntax and
+type check of the plain AutoCAD half, and proves nothing about the 80 ACA and 14 Civil 3D tools,
+which is exactly how the CI workflow describes it. The Civil 3D tools need the ACA references
+as well, because Civil 3D's classes derive from the AEC base classes.
 
 To build the add-in as CI does, without touching your installed AutoCAD:
 
@@ -392,6 +428,12 @@ dotnet build src/Nodal.AcadMcp.Addin -p:AcadInstallDir="C:\NoSuchDir"
   readable numbers, so printed values still have to be read from an image of the page.
 - **`check_drafting` compares boxes.** Annotation overlaps are tested on axis-aligned boxes, so
   rotated text can be flagged when its box overlaps without its letters touching.
+- **No tool runs while AutoCAD shows a modal dialog.** The call reports the dialog instead
+  (`blocked_by_dialog`); `dismiss_dialog` can only press Cancel, never OK.
+- **Vehicle Tracking is read-only.** It has no programming interface, so swept paths and parking
+  layouts are made with its own commands.
+- **The Civil 3D tools are a first set.** Surfaces, alignments, profiles and points; no
+  corridors, pipe networks, grading or profile views yet.
 - **One bridge per AutoCAD process.** A second instance takes an ephemeral port; the server
   picks the most recently started one.
 

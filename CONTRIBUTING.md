@@ -57,19 +57,28 @@ dotnet test tests/Nodal.AcadMcp.Tests
 powershell -ExecutionPolicy Bypass -File deploy.ps1
 ```
 
-The add-in compiles without AutoCAD installed — the core API comes from NuGet — but the ACA
-tools and `run_csharp` are compiled out, because those references are probed from the AutoCAD
-install directory. So CI can syntax-check the non-ACA half and nothing more; anything touching
-the 79 ACA tools has to be built and tested on a machine with AutoCAD Architecture 2027.
+The add-in compiles without AutoCAD installed (the core API comes from NuGet), but the ACA
+tools, the Civil 3D tools and `run_csharp` are compiled out, because those references are probed
+from the AutoCAD install directory. So CI can syntax-check the plain AutoCAD half and nothing
+more. Anything touching the 80 ACA tools has to be built and tested on a machine with AutoCAD
+Architecture 2027, and anything touching the 14 Civil 3D tools on one with Civil 3D 2027. The
+Civil 3D build needs the ACA references too, because Civil 3D's classes derive from the AEC base
+classes; one machine with both products installed builds everything.
 
-The DLL built there is also the one that runs on vanilla AutoCAD, where the ACA assemblies do
-not exist. Naming an ACA type inside a method is safe: the runtime resolves it only when that
-method runs, and the ACA tools call `AcaSupport.Require()` first. Naming one where the class
-itself needs it is not, because then the class cannot load and none of its tools register. That
-means no ACA type in a generic constraint (`where T : AecSomething`), as a base type, or as the
-type of a field when it is an ACA enum or struct. Constrain to the AutoCAD base type (`DBObject`,
-`Entity`) and check the ACA type with `is` inside the method. `AcaLoadSafetyTests` checks
-constraints and base types; only a vanilla AutoCAD run catches the fields.
+The DLL built there is also the one that runs on vanilla AutoCAD, where the ACA and Civil 3D
+assemblies do not exist, and on AutoCAD Architecture, where the Civil 3D ones do not. Naming an
+ACA or Civil 3D type inside a method is safe: the runtime resolves it only when that method runs,
+and the tools call `AcaSupport.Require()` or `ProductSupport.RequireCivil()` first. Naming one
+where the class itself needs it is not, because then the class cannot load and none of its tools
+register. That means no such type in a generic constraint (`where T : AecSomething`), as a base
+type, or as the type of a field when it is an enum or struct. The classes the compiler writes for
+you count too: a lambda's closure, an `async` method's state machine and a record carry their
+captured variables and members as fields, so keep product types out of the lambdas a module
+registers its tools with, and out of `async` methods and records. Constrain to
+the AutoCAD base type (`DBObject`, `Entity`), check the product type with `is` inside the method,
+and keep the typed code in methods marked `[MethodImpl(MethodImplOptions.NoInlining)]`.
+`AcaLoadSafetyTests` checks constraints and base types for both `Autodesk.Aec` and
+`Autodesk.Civil`; only a run in each product catches the rest.
 
 ## Testing against a live AutoCAD
 
@@ -87,8 +96,12 @@ So, for any test that drives a real AutoCAD:
   MCP client) so nothing else picks the test session up as the newest bridge.
 - Back up the installed bundle before deploying a test build, and restore it byte-for-byte
   afterwards.
-- Test in vanilla AutoCAD as well as ACA: `acad.exe /product ACAD` on a machine that has both.
-  `NODALMCPSTATUS` and `acad_status` should report 159 tools and no load failures in each.
+- Test in vanilla AutoCAD and Civil 3D as well as ACA: `acad.exe /product ACAD`, or
+  `/product C3D` with Civil 3D's profile, on a machine that has them. `NODALMCPSTATUS` and
+  `acad_status` should report 185 tools and no load failures in each.
+- A modal dialog in the test instance blocks every tool: the call answers `blocked_by_dialog`
+  with the dialog's text. Never accept a licence, sign-in or data-collection dialog from a test
+  script; leave those to a person.
 
 ## Licence
 
