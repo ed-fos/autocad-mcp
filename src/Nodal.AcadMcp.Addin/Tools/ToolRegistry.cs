@@ -22,6 +22,7 @@ internal static class ToolRegistry
         Module("SessionTools", () => SessionTools.Register());
         Module("EntityTools", () => EntityTools.Register());
         Module("BlockTools", () => BlockTools.Register());
+        Module("BlockAuthoringTools", () => BlockAuthoringTools.Register());
         Module("AnnotationTools", () => AnnotationTools.Register());
         Module("LayoutTools", () => LayoutTools.Register());
         Module("SheetTools", () => SheetTools.Register());

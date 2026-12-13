@@ -1,9 +1,27 @@
 namespace Nodal.AcadMcp.Contracts;
 
-/// <summary>A straight piece of linework. Owner identifies the drawing entity it came from.</summary>
-public readonly record struct Segment2(int Owner, double X1, double Y1, double X2, double Y2)
+/// <summary>
+/// A piece of linework. Owner identifies the drawing entity it came from. A piece cut from an arc
+/// or circle also carries that arc's centre and radius (Radius 0 means a straight piece): the two
+/// ends are then on the arc and the piece is the shorter way round between them, less than half a
+/// turn. Without that, an end that lands exactly on a large arc measures as a small gap, the
+/// distance from the arc to the chord standing in for it.
+/// </summary>
+public readonly record struct Segment2(int Owner, double X1, double Y1, double X2, double Y2,
+    double Cx = 0, double Cy = 0, double Radius = 0)
 {
     public double Length => Math.Sqrt((X2 - X1) * (X2 - X1) + (Y2 - Y1) * (Y2 - Y1));
+
+    /// <summary>How far an arc piece bows away from its chord; 0 for a straight piece.</summary>
+    public double Sagitta
+    {
+        get
+        {
+            if (Radius <= 0) return 0;
+            var half = Length / 2;
+            return half >= Radius ? Radius : Radius - Math.Sqrt(Radius * Radius - half * half);
+        }
+    }
 }
 
 /// <summary>An axis-aligned box around a piece of annotation. Owner identifies its entity.</summary>
@@ -106,8 +124,22 @@ public static class DraftingChecks
         return found;
     }
 
+    /// <summary>The distance from a point to the piece: to the arc itself when the piece is cut from one.</summary>
     public static double SegmentDistance(Segment2 s, double x, double y)
     {
+        if (s.Radius > 0)
+        {
+            double ax = s.X1 - s.Cx, ay = s.Y1 - s.Cy, bx = s.X2 - s.Cx, by = s.Y2 - s.Cy;
+            double cx = x - s.Cx, cy = y - s.Cy;
+            var turn = ax * by - ay * bx;          // which way round the piece runs from its first end
+            var pastStart = ax * cy - ay * cx;
+            var beforeEnd = cx * by - cy * bx;
+            if (turn != 0 && pastStart * turn >= 0 && beforeEnd * turn >= 0)
+                return Math.Abs(Math.Sqrt(cx * cx + cy * cy) - s.Radius);
+            return Math.Min(Math.Sqrt((x - s.X1) * (x - s.X1) + (y - s.Y1) * (y - s.Y1)),
+                            Math.Sqrt((x - s.X2) * (x - s.X2) + (y - s.Y2) * (y - s.Y2)));
+        }
+
         double dx = s.X2 - s.X1, dy = s.Y2 - s.Y1, l2 = dx * dx + dy * dy;
         var t = l2 > 0 ? Math.Clamp(((x - s.X1) * dx + (y - s.Y1) * dy) / l2, 0, 1) : 0;
         double px = s.X1 + t * dx - x, py = s.Y1 + t * dy - y;
@@ -145,8 +177,9 @@ public static class DraftingChecks
             for (var i = 0; i < segments.Count; i++)
             {
                 var s = segments[i];
-                long x0 = Cell(Math.Min(s.X1, s.X2) - radius), x1 = Cell(Math.Max(s.X1, s.X2) + radius);
-                long y0 = Cell(Math.Min(s.Y1, s.Y2) - radius), y1 = Cell(Math.Max(s.Y1, s.Y2) + radius);
+                var reach = radius + s.Sagitta;   // an arc piece bows outside the box of its two ends
+                long x0 = Cell(Math.Min(s.X1, s.X2) - reach), x1 = Cell(Math.Max(s.X1, s.X2) + reach);
+                long y0 = Cell(Math.Min(s.Y1, s.Y2) - reach), y1 = Cell(Math.Max(s.Y1, s.Y2) + reach);
                 if ((x1 - x0 + 1) * (y1 - y0 + 1) > MaxCellsPerSegment) { _wide.Add(i); continue; }
                 for (var cx = x0; cx <= x1; cx++)
                     for (var cy = y0; cy <= y1; cy++)
