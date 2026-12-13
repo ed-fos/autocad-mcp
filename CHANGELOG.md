@@ -10,6 +10,106 @@ year is a retarget rather than a feature bump.
 
 ## [Unreleased]
 
+Block authoring, Civil 3D and Vehicle Tracking, and an end to sessions left waiting behind a
+dialog. 185 tools (91 AutoCAD, 80 AutoCAD Architecture, 14 Civil 3D), up from 159.
+
+### Added
+- Tools that define and check 2D blocks the way a drafter would:
+  - `create_block` builds a block from shapes listed back to front, each with an optional
+    wipeout the size of its own outline, or from entities already in the drawing. Everything goes
+    on layer 0 with ByBlock properties, with units, a description and a stored draw order, in one
+    undo step. It refuses anything that would put a block inside itself (a reference to it, or a
+    leader or dimension that draws it), and an original on a locked layer unless `keepOriginals`
+    is set.
+  - `check_block` reports what a reviewer would: properties off layer 0 and ByBlock, missing
+    units or description, splines and ellipses, linework that crosses linework with no mask above
+    it, ends that stop just short (measured to the true arc), edges drawn twice (arcs that share
+    part of a circle included), and a mask drawn above the linework or over the whole block. It
+    also reports the size, counts, draw order and symmetry, and changes nothing, not even for a
+    block that never stored a draw order.
+  - `create_wipeout` (from points, or from a closed polyline or circle, mirrored ones included;
+    a tilted one is refused) and `set_draw_order` do those two steps on their own.
+- `check_interference` finds 3D solids that run through each other and measures their common
+  volume on copies it discards. Up to 80 solids a call; solids in different spaces or blocks are
+  not compared, and an overlap that cannot be measured is still reported.
+- Render materials: `create_material` (a plain colour with its diffuse, ambient and specular
+  channels all set, so it shades in the colour asked for, plus opacity and gloss),
+  `list_materials` and `set_material`.
+- `Own(...)` in `run_csharp`. A temporary object the snippet wraps in it (a boolean operand, a
+  clone, a region, a Brep) is disposed when the call ends, on AutoCAD's main thread and whichever
+  way the snippet left, unless it went into the drawing. One left undisposed is deleted on the
+  garbage collector's thread, which has crashed AutoCAD. The result counts them as `released`.
+- **Civil 3D.** The bundle loads in Civil 3D, the **Nodal MCP** panel appears on its Add-ins
+  tab, and 14 tools cover a first set: `civil_status`, `list_civil_styles`, `list_surfaces`,
+  `create_tin_surface`, `add_surface_points`, `get_surface_elevations`, `list_alignments`,
+  `create_alignment`, `convert_alignment_stations`, `list_profiles`, `create_surface_profile`,
+  `get_profile_elevations`, `list_cogo_points` and `create_cogo_points`. Objects are found by
+  name or handle. The create tools take a style by name, or else use the one the drawing's
+  settings name for new objects, and say which they used. The list tools page with `limit` and
+  `offset`. Outside Civil 3D they answer `civil_unavailable`.
+- **Autodesk Vehicle Tracking.** `vehicle_tracking_status` and `list_vehicle_tracking_objects`
+  report whether it is installed and loaded, the commands it registers, and the swept paths,
+  parking rows and junctions it has drawn (proxies included), in model space or the current
+  space. Vehicle Tracking has no programming interface, so they only read.
+- `refresh_section` (AutoCAD Architecture) updates 2D sections and elevations through the API,
+  with no dialog. Each result keeps its handle, position, layer, style and hand edits to its
+  linework. It takes results, section or elevation lines (whose results it finds beside them and
+  on every layout), or every result in a space, and reports which ones changed. Plain lines,
+  text and other entities inside a line's box that are not part of the model stay out of the
+  result. Fixes [#3](https://github.com/ed-fos/autocad-mcp/issues/3).
+- `dismiss_dialog` cancels the modal dialog in front of AutoCAD. It only ever presses Cancel, or
+  closes a dialog whose own close box works; it never presses OK. It leaves a dialog that is
+  showing progress alone unless told to force it, and an optional `title` makes sure it cancels
+  the dialog you meant.
+- `acad_status` reports the product (`autocad`, `architecture` or `civil3d`), and whether the
+  Civil 3D API and Vehicle Tracking are loaded. AutoCAD, AutoCAD Architecture and Civil 3D are the
+  same acad.exe and all report "AutoCAD" in `PRODUCT`, so it reads the session's product id.
+- The [aca-mvblock skill](skills/aca-mvblock/SKILL.md) builds AutoCAD Architecture multi-view
+  blocks: a 1:1 3D model plus hidden-line 2D views, wired to the right display representations
+  and view directions, with ACA's naming conventions.
+
+### Fixed
+- A command that opened a modal dialog, typed through `send_command` or `run_lisp`, left every
+  later call waiting until a person closed the dialog, with no word of why. A call now answers
+  `blocked_by_dialog` within about a second, naming the dialog and quoting its labels and
+  buttons, and its queued work is taken back so it cannot run later. A palette or other window
+  that was open before the dialog is never taken for it, and a dialog that only shows progress
+  is waited out rather than reported. Refs [#3](https://github.com/ed-fos/autocad-mcp/issues/3).
+- 22 tools were missing from clients that validate tool schemas, among them
+  `checkpoint_drawing`, `plot_preview`, `check_drafting`, `create_viewport`, `validate_model`
+  and `export_drawing_preview`: every tool with an `expectedDocument`, `handle` or `path`
+  argument advertised `"description": null`, and such a client drops the whole tool without
+  saying so. The schema no longer carries it, and the MCP server strips null members from every
+  schema it forwards, so an older add-in is advertised correctly too. The same fix was made
+  independently in the [E-RC fork](https://github.com/E-RC/autocad-mcp).
+- Typed arguments sent as text (`"false"`, `"12.5"`, `"[1,2]"`), which a client may do for a
+  tool that advertises no schema, are read as the value they spell instead of being refused or,
+  in places, read as the default. Text that does not spell the expected type is still an error,
+  and arguments that carry free text (code, names, notes) are never reread.
+- `check_drafting` measured an end's distance to the chords it cut an arc into, so an end that
+  landed exactly on a large arc was reported as a near miss and one touching a far arc piece was
+  missed. It now measures to the arc.
+- Civil 3D's autoloader skipped the bundle, whose manifest named only AutoCAD and AutoCAD
+  Architecture.
+- Windows PowerShell wrote a comment in the bundle manifest as garbled bytes, and the header of
+  `deploy.ps1` still said the add-in does not load at startup.
+
+### Changed
+- The working rules every MCP client receives as server instructions now cover dialogs, temporary
+  objects in `run_csharp`, 2D blocks, 3D content, sections and elevations, and Civil 3D.
+
+### Documented
+- [Block authoring lessons](docs/block-authoring-lessons.md): where the numbers come from, 2D
+  blocks built from lines and tangent arcs, shared edges, masks and draw order, block properties
+  and base points, dynamic blocks through the Block Editor, 3D blocks, very complex geometry,
+  materials, levels of detail, and multi-view blocks.
+- The README covers Civil 3D and Vehicle Tracking, the new tools, and what `blocked_by_dialog`
+  means. It also says plainly that there is no macOS version: AutoCAD for Mac has no .NET API,
+  and AutoCAD Architecture and Civil 3D are Windows-only
+  ([#2](https://github.com/ed-fos/autocad-mcp/issues/2)).
+- CONTRIBUTING covers building and testing the Civil 3D tools, and the class-load rule for
+  Civil 3D types.
+
 ## [0.3.2] - 2026-11-03
 
 A status window and new ribbon icons. 159 tools, unchanged.

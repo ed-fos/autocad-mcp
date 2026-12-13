@@ -89,6 +89,9 @@ public class WorkflowTests
         Assert.Equal("_guide", AgentGuide.Route);
         Assert.Contains("create_mleader", AgentGuide.Text);
         Assert.Contains("First angle: the cone's large end faces the circles.", AgentGuide.Text);
+        Assert.Contains("Own(...)", AgentGuide.Text);
+        Assert.Contains("refresh_section", AgentGuide.Text);
+        Assert.Contains("one mask per shape", AgentGuide.Text);
     }
 
     [Fact]

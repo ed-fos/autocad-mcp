@@ -22,6 +22,8 @@ public static class AgentGuide
         - Save after every stage. A crash or hang loses everything since the last save, and paper-space edits can cause either. Keep every change, one-off settings included, in a stage file you can replay. A new drawing needs its real name saved before checkpoint_drawing works.
         - Paper space: use create_viewport. In run_csharp, never switch layouts and create, erase or turn on viewports in the same call.
         - Put back every system variable you change; set_system_variable returns the previous value.
+        - A call that answers blocked_by_dialog found AutoCAD showing a modal dialog: read what it says, then dismiss_dialog or ask the user. Prefer typed tools and hyphen commands (-PLOT, -LAYER) to commands that open dialogs.
+        - run_csharp: wrap every object the snippet makes that does not go into the drawing (boolean operands, Clone(), Brep, Explode pieces) in Own(...). An undisposed one is deleted on the garbage collector's thread and has crashed AutoCAD.
 
         Reading the source
         - Take values from what is printed: dimension strings, angles, schedules, notes. When a PDF is vector, take lengths and angles from its geometry (read_pdf_page) instead of measuring a rendered image, and report anything you did measure as measured, with its tolerance. An angle measured off pixels once came out 0.05 degrees off the printed value; from the vectors it matched to 0.001.
@@ -36,10 +38,17 @@ public static class AgentGuide
         - Mark circle centres and axes with associative centre marks and centrelines (create_center_mark, create_centerline) rather than plain lines on a center layer.
         - Elevations: define plate, eave and ridge heights once and find every join by intersection, so the roof sits on the wall and lines meet exactly.
 
+        Blocks and 3D content
+        - Fix the dimensions first: printed spec sheet or listing, then measured proportions against one known size, then standard sizes. Report which is which.
+        - 2D blocks (create_block): construct from the real dimensions with a few lines and tangent arcs, symmetric, splines only where nothing else fits. Parts touch but do not overlap; a shared edge is drawn once. Mask (wipeout) only a shape that is really in front of another, one mask per shape, never the whole object, and store the draw order. Layer 0, ByBlock, units, a description and a conventional base point.
+        - 3D: one solid per part with its own material (create_material, set_material after the last boolean), parts that touch without running through each other (check_interference), the printed overall size exactly.
+        - AutoCAD Architecture: update 2D sections and elevations with refresh_section, never the Regenerate command (it opens a dialog). Build multi-view blocks with the aca-mvblock skill.
+        - Civil 3D and Vehicle Tracking: the Civil tools need Civil 3D. Civil 3D carries the AEC object model, but the Architecture tools are only supported in AutoCAD Architecture. Vehicle Tracking has no API: prepare kerbs, lane edges and outlines with the drawing tools and leave its commands to the user.
+
         Before saying it is done
-        - Look at it: plot_preview for sheets, export_drawing_preview for model space. Run check_drafting for overlapping text, dimensions and leaders, doubled lines, slivers, and ends that nearly meet but do not.
+        - Look at it: plot_preview for sheets, export_drawing_preview for model space. Run check_drafting for overlapping text, dimensions and leaders, doubled lines, slivers, and ends that nearly meet but do not. Run check_block on every block you make.
         - AutoCAD Architecture: run validate_model with openings to catch casework and furniture in front of windows and doors. Do not add detail the source does not show: plain door and window styles unless the drawings show panels or a specific operation. Roof slabs meet at hips, valleys and ridges with plumb, mitered edges, and eave edges take the cut the design calls for: build the roof with create_roof and convert_roof_to_slabs rather than separate slabs.
 
-        Lessons with the details: drafting-lessons.md and aca-api-lessons.md at https://github.com/ed-fos/autocad-mcp/blob/main/docs/
+        Lessons with the details: drafting-lessons.md, block-authoring-lessons.md and aca-api-lessons.md at https://github.com/ed-fos/autocad-mcp/blob/main/docs/
         """;
 }
