@@ -81,7 +81,9 @@ dialog. 185 tools (91 AutoCAD, 80 AutoCAD Architecture, 14 Civil 3D), up from 15
   `blocked_by_dialog` within about a second, naming the dialog and quoting its labels and
   buttons, and its queued work is taken back so it cannot run later. A palette or other window
   that was open before the dialog is never taken for it, and a dialog that only shows progress
-  is waited out rather than reported. Refs [#3](https://github.com/ed-fos/autocad-mcp/issues/3).
+  is waited out rather than reported. When a dialog opens after a `run_lisp` expression has
+  returned, the reply's `commandState` is `dialog` and its hint names the dialog.
+  Refs [#3](https://github.com/ed-fos/autocad-mcp/issues/3).
 - 22 tools were missing from clients that validate tool schemas, among them
   `checkpoint_drawing`, `plot_preview`, `check_drafting`, `create_viewport`, `validate_model`
   and `export_drawing_preview`: every tool with an `expectedDocument`, `handle` or `path`
