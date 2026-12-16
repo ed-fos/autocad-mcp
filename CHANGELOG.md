@@ -67,6 +67,13 @@ dialog. 185 tools (91 AutoCAD, 80 AutoCAD Architecture, 14 Civil 3D), up from 15
 - The [aca-mvblock skill](skills/aca-mvblock/SKILL.md) builds AutoCAD Architecture multi-view
   blocks: a 1:1 3D model plus hidden-line 2D views, wired to the right display representations
   and view directions, with ACA's naming conventions.
+- `Install.cmd` and `Uninstall.cmd` in the release zip. Double-click to install for the current
+  Windows user, with no administrator rights: the add-in goes to
+  `%APPDATA%\Autodesk\ApplicationPlugins` and the server to `%LOCALAPPDATA%\Nodal.AcadMcp\server`,
+  for AutoCAD, AutoCAD Architecture and Civil 3D alike. An earlier install is replaced as a whole,
+  and the files are unblocked, a step the manual install left to the user. It changes nothing
+  while AutoCAD or an MCP client has the files open, offers to register the server with Claude
+  Code when its command line is installed, and changes no AutoCAD setting or registry key.
 
 ### Fixed
 - A command that opened a modal dialog, typed through `send_command` or `run_lisp`, left every

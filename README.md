@@ -84,11 +84,28 @@ If you work in ACA, that second row is the entire reason this repository exists.
 
 ### From a release
 
-1. Download the release zip and unblock it (right-click → Properties → Unblock).
-2. Copy the `Nodal.AcadMcp.bundle` folder to
-   `%APPDATA%\Autodesk\ApplicationPlugins\`.
-3. Copy the `server` folder somewhere stable, e.g.
-   `%LOCALAPPDATA%\Nodal.AcadMcp\server`.
+1. Close AutoCAD, and any MCP client that uses an earlier install of the server.
+2. Download the release zip, right-click it and choose **Extract All**.
+3. In the extracted folder, double-click **Install.cmd**. If Windows says it protected your PC,
+   choose **More info**, then **Run anyway** (on the older warning, **Run**).
+4. Start AutoCAD 2027, AutoCAD Architecture 2027 or Civil 3D 2027.
+
+`Install.cmd` installs for your Windows user only, with no administrator rights. It copies the
+add-in to `%APPDATA%\Autodesk\ApplicationPlugins\Nodal.AcadMcp.bundle` and the server to
+`%LOCALAPPDATA%\Nodal.AcadMcp\server`, replaces an earlier install as a whole, and unblocks the
+files, which AutoCAD needs before it will load the add-in. If the Claude Code command line is
+installed, it offers to register the server for every folder; otherwise it prints the line to
+add to your MCP client. It changes no AutoCAD setting and no registry key, and `install.ps1`
+beside it shows exactly what it does. It stops without changing anything while AutoCAD or an MCP
+client has the files open, and it runs where AppLocker allows downloaded scripts only in
+ConstrainedLanguage mode. `Uninstall.cmd` in the same folder removes both folders again.
+
+By hand, or where your organisation blocks scripts:
+
+1. Unblock the zip before extracting it (right-click → Properties → Unblock).
+2. Copy the `Nodal.AcadMcp.bundle` folder to `%APPDATA%\Autodesk\ApplicationPlugins\`.
+3. Copy the `server` folder to `%LOCALAPPDATA%\Nodal.AcadMcp\server`, where the status window
+   looks for it.
 4. Restart AutoCAD.
 
 ### From source
@@ -144,7 +161,7 @@ Claude Desktop (`claude_desktop_config.json`) or Claude Code (`.mcp.json`):
 ```json
 {
   "mcpServers": {
-    "autocad": {
+    "nodal-acad": {
       "command": "C:\\Users\\YOU\\AppData\\Local\\Nodal.AcadMcp\\server\\Nodal.AcadMcp.Server.exe"
     }
   }
@@ -157,6 +174,10 @@ only works in that folder and only after you approve it there:
 ```bash
 claude mcp add --scope user nodal-acad -- "C:\Users\YOU\AppData\Local\Nodal.AcadMcp\server\Nodal.AcadMcp.Server.exe"
 ```
+
+Claude Code without the `claude` command, as in the Claude desktop app, keeps the servers it
+uses in every folder under `"mcpServers"` in `%USERPROFILE%\.claude.json`. With Claude closed,
+add the same `"nodal-acad"` entry there.
 
 No arguments and no environment needed. The server finds the running AutoCAD by reading a
 per-user instance file, so it does not care which port was used or in which order you started
@@ -173,7 +194,7 @@ cache that, so you may need to reconnect the server or restart the client to see
 |---|---|
 | `Unknown command "NODALMCPSTART"` on AutoCAD without Architecture, and no **Nodal MCP** panel | Versions up to 0.3.0 failed to start on vanilla AutoCAD. Install 0.3.1 or later. |
 | Some tools missing, or the status window or `NODALMCPSTATUS` says part of the add-in failed to load | They list each part that failed and why; `acad_status` returns the same as `loadFailures`. Please report it with that text. |
-| `Unknown command "NODALMCPSTART"` | The bundle did not load. Check it is at `%APPDATA%\Autodesk\ApplicationPlugins\Nodal.AcadMcp.bundle`, that the zip was unblocked *before* extracting, and that `PackageContents.xml` says `LoadOnAutoCADStartup="true"`. As a fallback, `NETLOAD` the add-in DLL directly. |
+| `Unknown command "NODALMCPSTART"` | The bundle did not load. Check it is at `%APPDATA%\Autodesk\ApplicationPlugins\Nodal.AcadMcp.bundle`, that the zip was unblocked *before* extracting (Install.cmd unblocks what it installs), and that `PackageContents.xml` says `LoadOnAutoCADStartup="true"`. As a fallback, `NETLOAD` the add-in DLL directly. |
 | No **Nodal MCP** ribbon panel | The ribbon is cosmetic and fails silently by design. Check the **Add-ins** tab is enabled; if the Add-ins tab is absent the panel is placed on a **Nodal** tab instead. The commands work either way. |
 | Only `acad_bridge_unavailable` is listed | The bridge is not open in any AutoCAD. Run `NODALMCPSTATUS`. |
 | Tools still missing after `NODALMCPSTART` | Your client cached the tool list. Reconnect the server. |

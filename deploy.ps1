@@ -220,6 +220,24 @@ if ($Package) {
               (Join-Path $root 'NOTICE'), (Join-Path $root 'SECURITY.md'),
               (Join-Path $root 'CHANGELOG.md') -Destination $stage -Force
 
+    # The double-click installer, at the top of the zip. cmd.exe misreads a batch file with
+    # bare LF line endings or a byte-order mark, and Windows PowerShell reads a script without
+    # one in the ANSI code page, so the files must be plain ASCII with CRLF. The bytes are
+    # checked, not decoded text, which would hide a byte-order mark or UTF-16.
+    foreach ($name in 'Install.cmd', 'Uninstall.cmd', 'install.ps1') {
+        $file = Join-Path $root "installer\$name"
+        $bytes = [System.IO.File]::ReadAllBytes($file)
+        for ($i = 0; $i -lt $bytes.Length; $i++) {
+            if ($bytes[$i] -gt 0x7F -or $bytes[$i] -eq 0) {
+                throw "installer\$name is not plain ASCII (byte $i); it must have no byte-order mark, no UTF-16 and no other characters."
+            }
+            if ($bytes[$i] -eq 0x0A -and ($i -eq 0 -or $bytes[$i - 1] -ne 0x0D)) {
+                throw "installer\$name has bare LF line endings; it must be CRLF (see .gitattributes)."
+            }
+        }
+        Copy-Item $file -Destination $stage -Force
+    }
+
     $zip = Join-Path $distDir "Nodal.AcadMcp-acad2027-$stamp.zip"
     if (Test-Path $zip) { Remove-Item $zip -Force }
 
