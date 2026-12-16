@@ -99,8 +99,10 @@ If you want the bridge itself up automatically, that is your call to make explic
   and the MCP server's instructions, are fixed text compiled into the binaries; nothing in a
   drawing, a PDF or a tool result can change them.
 - **Tools that run AutoCAD commands** (`create_center_mark`, `create_centerline`, the
-  ROOFCONVERT step of `create_roof`, and `read_pdf_page`) send fixed command strings. The only
-  values they put on the command line are handles they have looked up first, numbers, and for
+  ROOFCONVERT step of `create_roof`, `read_pdf_page`, the save in `checkpoint_drawing`, and the
+  visual style and PNG export in `export_drawing_preview`) send fixed command strings. The only
+  values they put on the command line are handles they have looked up first, numbers, a visual
+  style from a fixed list, a new PNG file name the tool makes in the output folder, and for
   `read_pdf_page` the full path of a PDF that must exist. `read_pdf_page` reads any PDF your
   account can read, imports it into the active drawing between its own UNDO marks and undoes it,
   changes `FILEDIA`, `PDFIMPORTFILTER` and `PDFIMPORTIMAGEPATH` only for the duration, and writes
