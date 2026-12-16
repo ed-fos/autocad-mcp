@@ -74,6 +74,8 @@ dialog. 185 tools (91 AutoCAD, 80 AutoCAD Architecture, 14 Civil 3D), up from 15
   and the files are unblocked, a step the manual install left to the user. It changes nothing
   while AutoCAD or an MCP client has the files open, offers to register the server with Claude
   Code when its command line is installed, and changes no AutoCAD setting or registry key.
+  `Uninstall.cmd` removes both folders and the add-in's session files, and offers to remove the
+  server from Claude Code.
 
 ### Fixed
 - A command that opened a modal dialog, typed through `send_command` or `run_lisp`, left every
@@ -81,15 +83,16 @@ dialog. 185 tools (91 AutoCAD, 80 AutoCAD Architecture, 14 Civil 3D), up from 15
   `blocked_by_dialog` within about a second, naming the dialog and quoting its labels and
   buttons, and its queued work is taken back so it cannot run later. A palette or other window
   that was open before the dialog is never taken for it, and a dialog that only shows progress
-  is waited out rather than reported. When a dialog opens after a `run_lisp` expression has
-  returned, the reply's `commandState` is `dialog` and its hint names the dialog.
+  is waited out rather than reported. A `run_lisp` expression that opens a dialog answers
+  `blocked_by_dialog` at its timeout, naming the dialog, instead of a bare `lisp_timeout`. When a
+  dialog opens after a `run_lisp` expression has returned, the reply's `commandState` is `dialog` and its hint names the dialog.
   `cancel_command` and `run_lisp` point a dialog they cannot clear at `dismiss_dialog` instead
   of telling the agent to close it in AutoCAD. Refs [#3](https://github.com/ed-fos/autocad-mcp/issues/3).
 - 22 tools were missing from clients that validate tool schemas, among them
   `checkpoint_drawing`, `plot_preview`, `check_drafting`, `create_viewport`, `validate_model`
-  and `export_drawing_preview`: every tool with an `expectedDocument`, `handle` or `path`
-  argument advertised `"description": null`, and such a client drops the whole tool without
-  saying so. The schema no longer carries it, and the MCP server strips null members from every
+  and `export_drawing_preview`: each had a free-text argument, or a list of them, with no
+  description, which the schema advertised as `"description": null`, and such a client drops
+  the whole tool without saying so. The schema no longer carries it, and the MCP server strips null members from every
   schema it forwards, so an older add-in is advertised correctly too. The same fix was made
   independently in the [E-RC fork](https://github.com/E-RC/autocad-mcp).
 - Typed arguments sent as text (`"false"`, `"12.5"`, `"[1,2]"`), which a client may do for a
@@ -98,12 +101,15 @@ dialog. 185 tools (91 AutoCAD, 80 AutoCAD Architecture, 14 Civil 3D), up from 15
   and arguments that carry free text (code, names, notes) are never reread.
 - `check_drafting` measured an end's distance to the chords it cut an arc into, so an end that
   landed exactly on a large arc was reported as a near miss and one touching a far arc piece was
-  missed. It now measures to the arc.
+  missed. It now measures to the arc itself for arcs and circles drawn flat in the XY plane. A
+  tilted one is still measured to its chords.
 - Civil 3D's autoloader skipped the bundle, whose manifest named only AutoCAD and AutoCAD
   Architecture.
 - The release zip's self-contained server redistributed the .NET runtime without its licence
   and third-party notices. They are now beside it, as `dotnet-LICENSE.txt` and
   `dotnet-THIRD-PARTY-NOTICES.txt`.
+- The DLLs and debug symbols in the release zip recorded the folder they were built in. Release
+  builds from a git clone now record source paths as `/_/`.
 - Windows PowerShell wrote a comment in the bundle manifest as garbled bytes, and the header of
   `deploy.ps1` still said the add-in does not load at startup.
 
@@ -121,12 +127,17 @@ dialog. 185 tools (91 AutoCAD, 80 AutoCAD Architecture, 14 Civil 3D), up from 15
 - The README covers Civil 3D and Vehicle Tracking, the new tools, and what `blocked_by_dialog`
   means. It also says plainly that there is no macOS version: AutoCAD for Mac has no .NET API,
   and AutoCAD Architecture and Civil 3D are Windows-only
-  ([#2](https://github.com/ed-fos/autocad-mcp/issues/2)).
+  ([#2](https://github.com/ed-fos/autocad-mcp/issues/2)). Its install section starts with
+  `Install.cmd` and keeps the manual steps, and says to choose Load Once when AutoCAD asks about
+  the unsigned add-in. Its JSON client example now names the server `nodal-acad`, like the rest
+  of the README, the installer and the status window, instead of `autocad`.
 - NOTICE names Civil 3D and Autodesk Vehicle Tracking, says how the add-in uses each without
-  redistributing either, and lists what the release zip redistributes. The README credits its
-  Civil 3D screenshot, and SECURITY.md gives the current tool count.
-- CONTRIBUTING covers building and testing the Civil 3D tools, and the class-load rule for
-  Civil 3D types.
+  redistributing either, lists what the release zip redistributes, and credits the Octicons
+  GitHub mark the status window draws. The README credits its Civil 3D screenshot, and
+  SECURITY.md gives the current tool count and every tool that runs an AutoCAD command.
+- CONTRIBUTING covers building and testing the Civil 3D tools, the class-load rule for Civil 3D
+  types, and the rules the installer scripts must follow (ASCII with CRLF, Windows PowerShell
+  5.1 and ConstrainedLanguage mode).
 
 ## [0.3.2] - 2026-11-03
 
