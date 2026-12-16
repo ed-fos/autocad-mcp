@@ -216,6 +216,20 @@ if ($Package) {
         -r win-x64 --self-contained true -o (Join-Path $stage 'server')
     if ($LASTEXITCODE -ne 0) { throw "Self-contained server publish failed with exit code $LASTEXITCODE." }
 
+    # The self-contained server redistributes the .NET runtime (MIT), so its licence and
+    # third-party notices go beside it, taken from the runtime pack this publish used.
+    $serverStage = Join-Path $stage 'server'
+    $runtimeConfig = Get-Content (Join-Path $serverStage 'Nodal.AcadMcp.Server.runtimeconfig.json') -Raw | ConvertFrom-Json
+    $runtimeVersion = @($runtimeConfig.runtimeOptions.includedFrameworks | Where-Object { $_.name -eq 'Microsoft.NETCore.App' })[0].version
+    if (-not $runtimeVersion) { throw "The published runtimeconfig.json names no bundled Microsoft.NETCore.App version." }
+    $nugetRoot = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
+    $runtimePack = Join-Path $nugetRoot "microsoft.netcore.app.runtime.win-x64\$runtimeVersion"
+    foreach ($pair in @(@('LICENSE.TXT', 'dotnet-LICENSE.txt'), @('THIRD-PARTY-NOTICES.TXT', 'dotnet-THIRD-PARTY-NOTICES.txt'))) {
+        $from = Join-Path $runtimePack $pair[0]
+        if (-not (Test-Path $from)) { throw "$($pair[0]) of the .NET $runtimeVersion runtime pack is missing from $runtimePack; the zip must carry it beside the bundled runtime." }
+        Copy-Item $from -Destination (Join-Path $serverStage $pair[1]) -Force
+    }
+
     Copy-Item (Join-Path $root 'README.md'), (Join-Path $root 'LICENSE'),
               (Join-Path $root 'NOTICE'), (Join-Path $root 'SECURITY.md'),
               (Join-Path $root 'CHANGELOG.md') -Destination $stage -Force

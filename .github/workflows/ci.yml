@@ -34,13 +34,14 @@ jobs:
       # Scope note, so a green tick is not read as more than it is.
       #
       # The add-in's CORE API comes from the AutoCAD.NET NuGet package, so it compiles here.
-      # What does NOT compile here is the ACA half and run_csharp: those references are probed
-      # from the AutoCAD install directory (Condition="Exists(...)"), which no hosted runner
-      # has, so the 79 ACA tools and the Roslyn bridge are compiled out.
+      # What does NOT compile here is the ACA half, the Civil 3D half and run_csharp: those
+      # references are probed from the AutoCAD install directory (Condition="Exists(...)"),
+      # which no hosted runner has, so the ACA tools, the Civil 3D tools and the Roslyn bridge
+      # are compiled out.
       #
       # That makes this step exactly one thing: a guard against the non-ACA configuration
       # bit-rotting, which is the configuration nobody builds locally and which therefore
-      # breaks silently. It is NOT a check of the ACA tools. AcadInstallDir is pointed at a
+      # breaks silently. It is NOT a check of the ACA or Civil 3D tools. AcadInstallDir is pointed at a
       # path that cannot exist so the gating is explicit rather than incidental.
       - name: Compile-check the add-in without AutoCAD (non-ACA configuration only)
         run: dotnet build src/Nodal.AcadMcp.Addin/Nodal.AcadMcp.Addin.csproj -c Release -p:AcadInstallDir=C:\NoSuchAutoCADDir

@@ -93,7 +93,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <skill folder>/run-mvblock.p
 3. **Decompose.**
    - List the parts and choose a primitive for each. Choose the insertion convention.
    - Model what reads at 1:1 in plan and elevation: legs, aprons, tops, drawer fronts, pulls, cushions, shades. Skip screws, joinery and hidden internals.
-   - Keep parts separate; the projection unions them. Separate parts let each carry its own material, and overlaps are fine.
+   - Keep parts separate; the projection unions them. Separate parts let each carry its own material. Parts touch; they do not run through each other. An overlap does not show in the 2D views, but the 3D model still carries it. Run `check_interference` on the parts, and report any overlap you keep on purpose, such as the sofa example's back cushions, which sink half an inch into the seat cushions.
 4. **Write the code file.** Start from the closest [example](examples/):
    - `nightstand.cs`: boxes, tapered legs, eased edges, knobs.
    - `stool-and-pendant.cs`: lathe, tubes, torus, `MvbCutBelow`, a ceiling item with a plan symbol.

@@ -22,7 +22,7 @@ public static class AgentGuide
         - Save after every stage. A crash or hang loses everything since the last save, and paper-space edits can cause either. Keep every change, one-off settings included, in a stage file you can replay. A new drawing needs its real name saved before checkpoint_drawing works.
         - Paper space: use create_viewport. In run_csharp, never switch layouts and create, erase or turn on viewports in the same call.
         - Put back every system variable you change; set_system_variable returns the previous value.
-        - A call that answers blocked_by_dialog found AutoCAD showing a modal dialog: read what it says, then dismiss_dialog or ask the user. Prefer typed tools and hyphen commands (-PLOT, -LAYER) to commands that open dialogs.
+        - A call that answers blocked_by_dialog found AutoCAD showing a modal dialog: read what it says, then dismiss_dialog or ask the user. Never send keystrokes, clicks or window messages to AutoCAD or its dialogs from outside these tools (a script, screen control, or a thread run_csharp leaves running): they land on whatever has focus, a Help or OK button included. Prefer typed tools and hyphen commands (-PLOT, -LAYER) to commands that open dialogs.
         - run_csharp: wrap every object the snippet makes that does not go into the drawing (boolean operands, Clone(), Brep, Explode pieces) in Own(...). An undisposed one is deleted on the garbage collector's thread and has crashed AutoCAD.
 
         Reading the source

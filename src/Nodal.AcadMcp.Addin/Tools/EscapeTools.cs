@@ -442,7 +442,7 @@ internal static class EscapeTools
             $"A command is still active after {timeout} ms and {sends} Ctrl+C pair(s): "
           + $"CMDNAMES '{state.Names}', CMDACTIVE {state.Active}.",
             (state.Active & 8) != 0
-                ? "CMDACTIVE includes 8: a dialog is open, and Ctrl+C on the command line does not close it. Close it in AutoCAD."
+                ? "CMDACTIVE includes 8: a dialog is open, and Ctrl+C on the command line does not close it. Call dismiss_dialog, or ask the user to close it."
                 : "Something is holding the command line that Ctrl+C does not reach. Check AutoCAD's command line.");
     }
 

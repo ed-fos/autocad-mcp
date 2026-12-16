@@ -7,11 +7,14 @@
     <Company>Nodal</Company>
     <Product>Nodal AcadMcp</Product>
     <Authors>Ed Foster</Authors>
-    <Version>0.3.2</Version>
+    <Version>0.3.3</Version>
     <Copyright>Copyright © 2026 Ed Foster</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryType>git</RepositoryType>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Release builds from a git clone record source and PDB paths as /_/..., not the build
+         machine's folder. Without .git (a source download) there is no source root to map. -->
+    <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release' and Exists('$(MSBuildThisFileDirectory).git')">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <!-- AutoCAD 2027 = R26.0, .NET 10. Bump these two together for a future release.

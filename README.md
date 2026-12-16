@@ -8,8 +8,8 @@ structural members, curtain walls, stairs, railings, and generated sections and 
 Civil 3D it adds surfaces, alignments, profiles and COGO points, and it reads Autodesk Vehicle
 Tracking's objects wherever that is installed.
 
-> **Status: alpha.** This is one person's tool, shared in case it is useful to someone else. I
-> use it daily on my own drawings; it has rough edges and there is no support promise.
+> **Status: alpha.** This is one person's tool, shared in case it is useful to someone else.
+> It has rough edges and there is no support promise.
 
 > **⚠️ Read [SECURITY.md](SECURITY.md) before installing.** This puts an endpoint inside your
 > running AutoCAD and three of its tools execute arbitrary code. That is deliberate and it is
@@ -63,8 +63,8 @@ If you work in ACA, that second row is the entire reason this repository exists.
 ## Requirements
 
 - **AutoCAD 2027** (R26.0). Not 2026 or earlier: see [Supported versions](#supported-versions).
-- **AutoCAD Architecture 2027** for the 80 ACA tools. Everything else works on vanilla AutoCAD;
-  the ACA tools stay visible and return `aca_unavailable` rather than disappearing.
+- **AutoCAD Architecture 2027** for the 80 ACA tools. The plain AutoCAD tools work on vanilla
+  AutoCAD; the ACA tools stay visible there and return `aca_unavailable` rather than disappearing.
 - **Civil 3D 2027** for the 14 Civil 3D tools, which answer `civil_unavailable` elsewhere. Civil
   3D carries the AEC object model, so the ACA tools load there too, but they are tested and
   supported only in AutoCAD Architecture.
@@ -88,14 +88,15 @@ If you work in ACA, that second row is the entire reason this repository exists.
 2. Download the release zip, right-click it and choose **Extract All**.
 3. In the extracted folder, double-click **Install.cmd**. If Windows says it protected your PC,
    choose **More info**, then **Run anyway** (on the older warning, **Run**).
-4. Start AutoCAD 2027, AutoCAD Architecture 2027 or Civil 3D 2027.
+4. Start AutoCAD 2027, AutoCAD Architecture 2027 or Civil 3D 2027. When it asks about the
+   unsigned file `Nodal.AcadMcp.Addin.dll`, choose **Load Once**.
 
 `Install.cmd` installs for your Windows user only, with no administrator rights. It copies the
 add-in to `%APPDATA%\Autodesk\ApplicationPlugins\Nodal.AcadMcp.bundle` and the server to
 `%LOCALAPPDATA%\Nodal.AcadMcp\server`, replaces an earlier install as a whole, and unblocks the
 files, which AutoCAD needs before it will load the add-in. If the Claude Code command line is
-installed, it offers to register the server for every folder; otherwise it prints the line to
-add to your MCP client. It changes no AutoCAD setting and no registry key, and `install.ps1`
+installed, it offers to register the server with Claude Code for every folder. It then prints
+what is left to do, including the entry to add to Claude Desktop's config. It changes no AutoCAD setting and no registry key, and `install.ps1`
 beside it shows exactly what it does. It stops without changing anything while AutoCAD or an MCP
 client has the files open, and it runs where AppLocker allows downloaded scripts only in
 ConstrainedLanguage mode. `Uninstall.cmd` in the same folder removes both folders again.
@@ -106,7 +107,7 @@ By hand, or where your organisation blocks scripts:
 2. Copy the `Nodal.AcadMcp.bundle` folder to `%APPDATA%\Autodesk\ApplicationPlugins\`.
 3. Copy the `server` folder to `%LOCALAPPDATA%\Nodal.AcadMcp\server`, where the status window
    looks for it.
-4. Restart AutoCAD.
+4. Restart AutoCAD, and choose **Load Once** when it asks about the unsigned add-in.
 
 ### From source
 
@@ -152,7 +153,9 @@ If you genuinely want the bridge up on every start, put `NODALMCPSTART` in your 
 
 The panel and the commands are the same in AutoCAD, AutoCAD Architecture and Civil 3D:
 
-![The Nodal MCP panel on Civil 3D's Add-ins tab](docs/images/civil3d-ribbon.png)
+![The Nodal MCP panel on the Add-ins tab in Civil 3D](docs/images/civil3d-ribbon.png)
+
+*Autodesk screen shots reprinted courtesy of Autodesk, Inc.*
 
 ### 2. Point your MCP client at the server
 
@@ -194,7 +197,7 @@ cache that, so you may need to reconnect the server or restart the client to see
 |---|---|
 | `Unknown command "NODALMCPSTART"` on AutoCAD without Architecture, and no **Nodal MCP** panel | Versions up to 0.3.0 failed to start on vanilla AutoCAD. Install 0.3.1 or later. |
 | Some tools missing, or the status window or `NODALMCPSTATUS` says part of the add-in failed to load | They list each part that failed and why; `acad_status` returns the same as `loadFailures`. Please report it with that text. |
-| `Unknown command "NODALMCPSTART"` | The bundle did not load. Check it is at `%APPDATA%\Autodesk\ApplicationPlugins\Nodal.AcadMcp.bundle`, that the zip was unblocked *before* extracting (Install.cmd unblocks what it installs), and that `PackageContents.xml` says `LoadOnAutoCADStartup="true"`. As a fallback, `NETLOAD` the add-in DLL directly. |
+| `Unknown command "NODALMCPSTART"` | The bundle did not load. Check it is at `%APPDATA%\Autodesk\ApplicationPlugins\Nodal.AcadMcp.bundle`, that the zip was unblocked *before* extracting (Install.cmd unblocks what it installs), that `PackageContents.xml` says `LoadOnAutoCADStartup="true"`, and that **Do Not Load** was not chosen when AutoCAD asked about the unsigned file. As a fallback, `NETLOAD` the add-in DLL directly. |
 | No **Nodal MCP** ribbon panel | The ribbon is cosmetic and fails silently by design. Check the **Add-ins** tab is enabled; if the Add-ins tab is absent the panel is placed on a **Nodal** tab instead. The commands work either way. |
 | Only `acad_bridge_unavailable` is listed | The bridge is not open in any AutoCAD. Run `NODALMCPSTATUS`. |
 | Tools still missing after `NODALMCPSTART` | Your client cached the tool list. Reconnect the server. |
@@ -302,7 +305,9 @@ thing the model reads:
   commit in more than one step: `create_viewport` (see below), `create_roof` for any outline
   that is not four-sided (it goes through ROOFCONVERT), `create_center_mark` and
   `create_centerline` (the command, then a layer change), and `read_pdf_page`, which imports a
-  page and then undoes back to its own mark, leaving the drawing as it was
+  page and then undoes back to its own mark, leaving the drawing as it was. `cancel_command` and
+  `dismiss_dialog` are tool-defined too: they stop a command or close a dialog, and whatever the
+  command already committed stays
 - `not-undoable`: `set_system_variable` writes profile state that is not on the undo stack;
   the checkpoint, preview and plot tools write files
 
@@ -484,8 +489,9 @@ Specifically, and not as boilerplate:
   practitioner who seals the work.
 - **It is not fit for any particular purpose**, has not been validated against any standard or
   code, and carries no certification.
-- **It is not an Autodesk product.** See [NOTICE](NOTICE). You need your own AutoCAD licence,
-  and your use of AutoCAD remains governed by your agreement with Autodesk.
+- **It is not an Autodesk product.** See [NOTICE](NOTICE). You need your own licence for
+  AutoCAD, AutoCAD Architecture or Civil 3D (and for Autodesk Vehicle Tracking to use its
+  tools), and your use of those products remains governed by your agreement with Autodesk.
 
 It is alpha software written by one person. Treat it accordingly.
 
@@ -493,4 +499,6 @@ It is alpha software written by one person. Treat it accordingly.
 
 [Apache-2.0](LICENSE). See [NOTICE](NOTICE) for the Autodesk relationship - in short: this is
 an independent, unofficial project, it redistributes no Autodesk code, and it requires your
-own AutoCAD licence.
+own licence for the Autodesk product it runs in. Autodesk, AutoCAD, AutoCAD Architecture,
+Autodesk Vehicle Tracking and Civil 3D are registered trademarks or trademarks of Autodesk,
+Inc., and/or its subsidiaries and/or affiliates in the USA and/or other countries.

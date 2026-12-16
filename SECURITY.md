@@ -6,7 +6,7 @@ reasons are specific rather than boilerplate.
 ## What this thing actually is
 
 Nodal.AcadMcp puts an HTTP endpoint **inside your running AutoCAD process** and lets a
-language model drive it. Three of its 159 tools are unsandboxed code execution by design:
+language model drive it. Three of its 185 tools are unsandboxed code execution by design:
 
 | Tool | What it can do |
 |---|---|
@@ -99,8 +99,10 @@ If you want the bridge itself up automatically, that is your call to make explic
   and the MCP server's instructions, are fixed text compiled into the binaries; nothing in a
   drawing, a PDF or a tool result can change them.
 - **Tools that run AutoCAD commands** (`create_center_mark`, `create_centerline`, the
-  ROOFCONVERT step of `create_roof`, and `read_pdf_page`) send fixed command strings. The only
-  values they put on the command line are handles they have looked up first, numbers, and for
+  ROOFCONVERT step of `create_roof`, `read_pdf_page`, the save in `checkpoint_drawing`, and the
+  visual style and PNG export in `export_drawing_preview`) send fixed command strings. The only
+  values they put on the command line are handles they have looked up first, numbers, a visual
+  style from a fixed list, a new PNG file name the tool makes in the output folder, and for
   `read_pdf_page` the full path of a PDF that must exist. `read_pdf_page` reads any PDF your
   account can read, imports it into the active drawing between its own UNDO marks and undoes it,
   changes `FILEDIA`, `PDFIMPORTFILTER` and `PDFIMPORTIMAGEPATH` only for the duration, and writes
@@ -126,7 +128,7 @@ Be clear-eyed about the residual risk:
 ## Recommendations
 
 - Run it against **scratch drawings**, or a copy, not a live deliverable - especially while
-  you are learning what a model does with 159 tools.
+  you are learning what a model does with 185 tools.
 - Keep `NODALMCPSTOP` in mind: close the bridge when you are not actively using it.
 - Do not run it on a machine that handles drawings you cannot afford to lose or leak.
 - Treat it as **alpha**. It is one person's tool, published in case it is useful.
