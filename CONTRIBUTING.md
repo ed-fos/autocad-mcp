@@ -65,6 +65,14 @@ Architecture 2027, and anything touching the 14 Civil 3D tools on one with Civil
 Civil 3D build needs the ACA references too, because Civil 3D's classes derive from the AEC base
 classes; one machine with both products installed builds everything.
 
+`deploy.ps1 -Package` puts `installer/Install.cmd`, `Uninstall.cmd` and `install.ps1` at the top
+of the release zip. Keep them ASCII with CRLF line endings and no byte-order mark (the packaging
+step checks the bytes and refuses anything else). `install.ps1` must run on Windows PowerShell 5.1
+and in ConstrainedLanguage mode, which AppLocker and WDAC apply to downloaded scripts: use
+cmdlets rather than methods on .NET types. Rename folders with `Rename-Item`, not `Move-Item`:
+when a file inside is open, Windows PowerShell's `Move-Item` moves what it can and leaves the
+rest, which splits an install in two.
+
 The DLL built there is also the one that runs on vanilla AutoCAD, where the ACA and Civil 3D
 assemblies do not exist, and on AutoCAD Architecture, where the Civil 3D ones do not. Naming an
 ACA or Civil 3D type inside a method is safe: the runtime resolves it only when that method runs,
