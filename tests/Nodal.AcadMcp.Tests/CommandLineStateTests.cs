@@ -56,6 +56,7 @@ public class CommandLineStateTests
         Assert.Equal(CommandLineState.Pending, state?.State);
         Assert.Contains("dialog", state?.Hint);
         Assert.Contains("cannot clear it", state?.Hint);
+        Assert.Contains("dismiss_dialog", state?.Hint);
     }
 
     [Fact]

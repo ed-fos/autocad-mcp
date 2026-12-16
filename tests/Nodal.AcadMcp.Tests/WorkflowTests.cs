@@ -92,6 +92,7 @@ public class WorkflowTests
         Assert.Contains("Own(...)", AgentGuide.Text);
         Assert.Contains("refresh_section", AgentGuide.Text);
         Assert.Contains("one mask per shape", AgentGuide.Text);
+        Assert.Contains("Never send keystrokes, clicks or window messages", AgentGuide.Text);
     }
 
     [Fact]

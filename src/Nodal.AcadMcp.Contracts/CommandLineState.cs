@@ -25,7 +25,7 @@ public sealed record CommandLineState(string State, string? PendingCommand, int?
         var names = string.IsNullOrWhiteSpace(cmdNames) ? null : cmdNames.Trim();
         var hint = (cmdActive & DialogBit) != 0
             ? $"A dialog is open (CMDACTIVE {cmdActive}{(names is null ? "" : ", CMDNAMES '" + names + "'")}). "
-            + "Ctrl+C on the command line does not close it, so cancel_command cannot clear it. Close it in AutoCAD."
+            + "Ctrl+C on the command line does not close it, so cancel_command cannot clear it. Call dismiss_dialog, or ask the user to close it."
             : $"{(names is null ? "A command" : names)} is still waiting at its prompt (CMDACTIVE {cmdActive}), "
             + "so run_lisp answers 'busy' until it is cleared. Call cancel_command, or give it the "
             + "remaining inputs with send_command if leaving it open was intended.";
