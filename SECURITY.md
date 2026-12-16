@@ -6,7 +6,7 @@ reasons are specific rather than boilerplate.
 ## What this thing actually is
 
 Nodal.AcadMcp puts an HTTP endpoint **inside your running AutoCAD process** and lets a
-language model drive it. Three of its 159 tools are unsandboxed code execution by design:
+language model drive it. Three of its 185 tools are unsandboxed code execution by design:
 
 | Tool | What it can do |
 |---|---|
@@ -126,7 +126,7 @@ Be clear-eyed about the residual risk:
 ## Recommendations
 
 - Run it against **scratch drawings**, or a copy, not a live deliverable - especially while
-  you are learning what a model does with 159 tools.
+  you are learning what a model does with 185 tools.
 - Keep `NODALMCPSTOP` in mind: close the bridge when you are not actively using it.
 - Do not run it on a machine that handles drawings you cannot afford to lose or leak.
 - Treat it as **alpha**. It is one person's tool, published in case it is useful.
