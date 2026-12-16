@@ -12,8 +12,9 @@ This is an independent, unofficial project. It is not affiliated with, endorsed
 by, sponsored by, or supported by Autodesk, Inc.
 
 Autodesk, AutoCAD, AutoCAD Architecture, Autodesk Vehicle Tracking, AutoLISP,
-Civil 3D and ObjectARX are registered trademarks or trademarks of Autodesk, Inc.,
-and/or its subsidiaries and/or affiliates in the USA and/or other countries.
+Civil 3D, DesignCenter, DWG, DXF and ObjectARX are registered trademarks or
+trademarks of Autodesk, Inc., and/or its subsidiaries and/or affiliates in the
+USA and/or other countries.
 They are used here only to identify the products this software interoperates
 with, as permitted by nominative fair use, and no claim is made to them.
 
@@ -32,8 +33,9 @@ this repository or its release zips:
     the Civil 3D assembly AeccDbMgd are referenced at build time by path, from
     the ACA and C3D folders of an AutoCAD 2027 installation, with
     <Private>false</Private> so they are never copied to the build output. Where
-    they are absent, the tools that need them are left out of the build. At run
-    time the host product supplies them. They are not redistributed here in any
+    they are absent, the code that uses them is left out of the build and those
+    tools answer aca_unavailable or civil_unavailable. At run time the host
+    product supplies them. They are not redistributed here in any
     form.
 
   * Autodesk Vehicle Tracking is not referenced, linked to or loaded by this
@@ -70,6 +72,8 @@ redistributes:
                                           (licence text: LICENSE)
 
 The add-in's status window draws the GitHub mark from Octicons (mark-github),
-MIT, Copyright (c) GitHub, Inc., to link to the project.
+MIT, Copyright (c) GitHub, Inc., to link to the project. The MIT licence text is
+the one in the release zip's server/dotnet-LICENSE.txt, and is published at
+https://github.com/primer/octicons/blob/main/LICENSE.
 
 Used for testing only, not distributed: xunit (Apache-2.0).
