@@ -8,8 +8,8 @@ structural members, curtain walls, stairs, railings, and generated sections and 
 Civil 3D it adds surfaces, alignments, profiles and COGO points, and it reads Autodesk Vehicle
 Tracking's objects wherever that is installed.
 
-> **Status: alpha.** This is one person's tool, shared in case it is useful to someone else. I
-> use it daily on my own drawings; it has rough edges and there is no support promise.
+> **Status: alpha.** This is one person's tool, shared in case it is useful to someone else.
+> It has rough edges and there is no support promise.
 
 > **⚠️ Read [SECURITY.md](SECURITY.md) before installing.** This puts an endpoint inside your
 > running AutoCAD and three of its tools execute arbitrary code. That is deliberate and it is

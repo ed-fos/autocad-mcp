@@ -3,8 +3,8 @@
 Thanks for looking. Setting expectations honestly up front, because this is a one-person
 project and I would rather be clear than polite:
 
-- **This is not a staffed project.** I maintain it alongside commercial work. Issues and PRs
-  may sit for a while. That is not disinterest, it is capacity.
+- **This is not a staffed project.** Issues and PRs may sit for a while. That is not
+  disinterest, it is capacity.
 - **Bug reports are genuinely useful**, especially "this tool produced the wrong geometry" or
   "this crashed AutoCAD", with the drawing state and the exact call.
 - **Large unsolicited PRs are risky** for both of us. Open an issue first so we can agree the
