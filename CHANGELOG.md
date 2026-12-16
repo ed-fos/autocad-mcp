@@ -83,7 +83,8 @@ dialog. 185 tools (91 AutoCAD, 80 AutoCAD Architecture, 14 Civil 3D), up from 15
   that was open before the dialog is never taken for it, and a dialog that only shows progress
   is waited out rather than reported. When a dialog opens after a `run_lisp` expression has
   returned, the reply's `commandState` is `dialog` and its hint names the dialog.
-  Refs [#3](https://github.com/ed-fos/autocad-mcp/issues/3).
+  `cancel_command` and `run_lisp` point a dialog they cannot clear at `dismiss_dialog` instead
+  of telling the agent to close it in AutoCAD. Refs [#3](https://github.com/ed-fos/autocad-mcp/issues/3).
 - 22 tools were missing from clients that validate tool schemas, among them
   `checkpoint_drawing`, `plot_preview`, `check_drafting`, `create_viewport`, `validate_model`
   and `export_drawing_preview`: every tool with an `expectedDocument`, `handle` or `path`
@@ -100,12 +101,17 @@ dialog. 185 tools (91 AutoCAD, 80 AutoCAD Architecture, 14 Civil 3D), up from 15
   missed. It now measures to the arc.
 - Civil 3D's autoloader skipped the bundle, whose manifest named only AutoCAD and AutoCAD
   Architecture.
+- The release zip's self-contained server redistributed the .NET runtime without its licence
+  and third-party notices. They are now beside it, as `dotnet-LICENSE.txt` and
+  `dotnet-THIRD-PARTY-NOTICES.txt`.
 - Windows PowerShell wrote a comment in the bundle manifest as garbled bytes, and the header of
   `deploy.ps1` still said the add-in does not load at startup.
 
 ### Changed
 - The working rules every MCP client receives as server instructions now cover dialogs, temporary
-  objects in `run_csharp`, 2D blocks, 3D content, sections and elevations, and Civil 3D.
+  objects in `run_csharp`, 2D blocks, 3D content, sections and elevations, and Civil 3D. They
+  also tell the agent never to send keystrokes, clicks or window messages to AutoCAD or its
+  dialogs from outside the tools.
 
 ### Documented
 - [Block authoring lessons](docs/block-authoring-lessons.md): where the numbers come from, 2D
@@ -116,6 +122,9 @@ dialog. 185 tools (91 AutoCAD, 80 AutoCAD Architecture, 14 Civil 3D), up from 15
   means. It also says plainly that there is no macOS version: AutoCAD for Mac has no .NET API,
   and AutoCAD Architecture and Civil 3D are Windows-only
   ([#2](https://github.com/ed-fos/autocad-mcp/issues/2)).
+- NOTICE names Civil 3D and Autodesk Vehicle Tracking, says how the add-in uses each without
+  redistributing either, and lists what the release zip redistributes. The README credits its
+  Civil 3D screenshot, and SECURITY.md gives the current tool count.
 - CONTRIBUTING covers building and testing the Civil 3D tools, and the class-load rule for
   Civil 3D types.
 
