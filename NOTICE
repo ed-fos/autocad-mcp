@@ -11,37 +11,65 @@ Relationship to Autodesk
 This is an independent, unofficial project. It is not affiliated with, endorsed
 by, sponsored by, or supported by Autodesk, Inc.
 
-AutoCAD(R), AutoCAD Architecture, ObjectARX(R) and Autodesk(R) are trademarks or
-registered trademarks of Autodesk, Inc. and/or its subsidiaries and/or
-affiliates in the USA and other countries. They are used here only to identify
-the products this software interoperates with, as permitted by nominative fair
-use, and no claim is made to them.
+Autodesk, AutoCAD, AutoCAD Architecture, Autodesk Vehicle Tracking, AutoLISP,
+Civil 3D and ObjectARX are registered trademarks or trademarks of Autodesk, Inc.,
+and/or its subsidiaries and/or affiliates in the USA and/or other countries.
+They are used here only to identify the products this software interoperates
+with, as permitted by nominative fair use, and no claim is made to them.
+
+docs/images/civil3d-ribbon.png is a screen shot of Autodesk software. Autodesk
+screen shots reprinted courtesy of Autodesk, Inc.
 
 No Autodesk software, header, library or binary is included in or distributed by
-this repository:
+this repository or its release zips:
 
   * The AutoCAD .NET API is consumed through the publicly available AutoCAD.NET
     NuGet package, referenced with ExcludeAssets="runtime". Those assemblies are
     used for compilation only; AutoCAD supplies them at run time from its own
     installation.
 
-  * The AutoCAD Architecture assemblies (AecBaseMgd, AecArchMgd and related) are
-    referenced by path from the user's own AutoCAD Architecture installation,
-    with <Private>false</Private> so they are never copied to the build output.
-    They are not redistributed here in any form.
+  * The AutoCAD Architecture assemblies (AecBaseMgd, AecArchMgd and related) and
+    the Civil 3D assembly AeccDbMgd are referenced at build time by path, from
+    the ACA and C3D folders of an AutoCAD 2027 installation, with
+    <Private>false</Private> so they are never copied to the build output. Where
+    they are absent, the tools that need them are left out of the build. At run
+    time the host product supplies them. They are not redistributed here in any
+    form.
+
+  * Autodesk Vehicle Tracking is not referenced, linked to or loaded by this
+    software. At run time the add-in reads Vehicle Tracking's demand-load entry
+    in the registry and the names of its modules loaded in the AutoCAD process,
+    and reads the objects it has drawn only through AutoCAD's generic entity API.
 
   * Roslyn (Microsoft.CodeAnalysis) is referenced from AutoCAD's own installed
     copies rather than from NuGet, deliberately, because AutoCAD already loads
     those assemblies into the process.
 
-Using this software requires a valid, separately obtained licence for AutoCAD
-(and, for the AutoCAD Architecture tools, AutoCAD Architecture). Your use of
-those products remains governed by your agreement with Autodesk.
+Using this software requires a valid, separately obtained licence for the
+Autodesk product it runs in (AutoCAD, AutoCAD Architecture or Civil 3D) and, for
+its Vehicle Tracking tools, for Autodesk Vehicle Tracking. Your use of those
+products remains governed by your agreement with Autodesk.
 
 --------------------------------------------------------------------------------
-Third-party dependencies
+Third-party components
 --------------------------------------------------------------------------------
 
-  ModelContextProtocol (C# SDK)          Apache-2.0
-  Microsoft.Extensions.Hosting           MIT
-  xunit (test-only, not distributed)     Apache-2.0
+The release zip's server folder is a self-contained .NET application. It
+redistributes:
+
+  .NET runtime (Microsoft.NETCore.App)    MIT, Copyright (c) .NET Foundation and
+                                          Contributors. Licence and third-party
+                                          notices: server/dotnet-LICENSE.txt and
+                                          server/dotnet-THIRD-PARTY-NOTICES.txt
+  Microsoft.Extensions.Hosting,           MIT, Copyright (c) Microsoft
+    Microsoft.Extensions.AI.Abstractions    Corporation (licence text as above)
+    and their Microsoft.Extensions and
+    System dependencies
+  ModelContextProtocol (C# SDK)           Apache-2.0, Copyright (c) Model Context
+                                          Protocol a Series of LF Projects, LLC.
+                                          (licence text: LICENSE)
+
+The add-in's status window draws the GitHub mark from Octicons (mark-github),
+MIT, Copyright (c) GitHub, Inc., to link to the project.
+
+Used for testing only, not distributed: xunit (Apache-2.0).

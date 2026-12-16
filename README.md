@@ -152,7 +152,9 @@ If you genuinely want the bridge up on every start, put `NODALMCPSTART` in your 
 
 The panel and the commands are the same in AutoCAD, AutoCAD Architecture and Civil 3D:
 
-![The Nodal MCP panel on Civil 3D's Add-ins tab](docs/images/civil3d-ribbon.png)
+![The Nodal MCP panel on the Add-ins tab in Civil 3D](docs/images/civil3d-ribbon.png)
+
+*Autodesk screen shots reprinted courtesy of Autodesk, Inc.*
 
 ### 2. Point your MCP client at the server
 
@@ -484,8 +486,9 @@ Specifically, and not as boilerplate:
   practitioner who seals the work.
 - **It is not fit for any particular purpose**, has not been validated against any standard or
   code, and carries no certification.
-- **It is not an Autodesk product.** See [NOTICE](NOTICE). You need your own AutoCAD licence,
-  and your use of AutoCAD remains governed by your agreement with Autodesk.
+- **It is not an Autodesk product.** See [NOTICE](NOTICE). You need your own licence for
+  AutoCAD, AutoCAD Architecture or Civil 3D (and for Autodesk Vehicle Tracking to use its
+  tools), and your use of those products remains governed by your agreement with Autodesk.
 
 It is alpha software written by one person. Treat it accordingly.
 
@@ -493,4 +496,6 @@ It is alpha software written by one person. Treat it accordingly.
 
 [Apache-2.0](LICENSE). See [NOTICE](NOTICE) for the Autodesk relationship - in short: this is
 an independent, unofficial project, it redistributes no Autodesk code, and it requires your
-own AutoCAD licence.
+own licence for the Autodesk product it runs in. Autodesk, AutoCAD, AutoCAD Architecture,
+Autodesk Vehicle Tracking and Civil 3D are registered trademarks or trademarks of Autodesk,
+Inc., and/or its subsidiaries and/or affiliates in the USA and/or other countries.
